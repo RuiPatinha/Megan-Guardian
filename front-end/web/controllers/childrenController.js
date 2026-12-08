@@ -20,7 +20,7 @@ export async function init() {
 
 async function handleAdd(newChild) {
     if (!newChild.name) return;
-    await childService.addChild(newChild);
+    await childrenService.addChild(newChild);
     init(); // redraw with the new list
 }
 
@@ -28,10 +28,10 @@ async function handleRemove(child) {
     const sure = window.confirm(`Remove ${child.name}?`);
     if (!sure) return;
 
-    await childService.removeChild(child.id);
+    await childrenService.removeChild(child.id);
     init();
 }
 
 function handleOpen(child) {
-    router.navigate(`/children/${child.id}`);
+    router.navigateTo(`/children/${child.id}`);
 }

@@ -1,19 +1,15 @@
 export default {
-    login: {
+    /*login: {
         path: "/",
-        controller: "loginController",
-    },
-    home: {
-        path: "/home",
-        controller: "homeController",
+        controller: "loginController",  //to do after mvp
+    },*/
+    dashboard: {
+        path: "/",
+        controller: "dashboardController",
     },
     children: {
         path: "/children",
         controller: "childrenController",
-    },
-    dashboard: {
-        path: "/dashboard",
-        controller: "dashboardController",
     },
     safezones: {
         path: "/safezones",
@@ -27,9 +23,9 @@ export default {
         path: "/profile",
         controller: "profileController"
     },
-    childrenDetails: {
+    childrenLocation: {
         path: "/children/:id",
-        controller: "childrenDetailsController",
+        controller: "childrenLocationController",
     },
     currentPath: {
         path: "",

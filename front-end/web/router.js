@@ -1,9 +1,13 @@
 import routes from "./routes.js";
 
+let currentParams = {};
+
+
 function handlePopstate(event) {
     const state = event.state;
     
-    const route = state?.route ?? routes.login;
+    const route = state ?? routes.dashboard; // default to dashboard if no state
+    currentParams = route.params ?? {};
     setCurentRoute(route);
     launchController(route.controller);
 }     
@@ -38,9 +42,22 @@ function navigateTo(path, firstLoad = false) {
         return;
     }
 
-    const routeKey = Object.keys(routes).find((key) => routes[key].path === path);
+    let route;
 
-    const route = routes[routeKey] || routes.login;
+    if (path.startsWith("/children/")) {
+        route = {
+            path: path,
+            controller: routes.childrenLocation.controller,
+            params: { id: path.split("/")[2] },
+        };
+    }
+    
+    if (!route) {
+        const routeKey = Object.keys(routes).find((key) => routes[key].path === path);
+        route = routes[routeKey] ?? routes.dashboard;
+    }
+
+    currentParams = route.params ?? {};
 
     setCurentRoute(route);
     
@@ -52,6 +69,10 @@ function navigateTo(path, firstLoad = false) {
 
 }
 
+function getParams() {
+    return currentParams;
+}
+
 function start() {
     const path = location.pathname;
 
@@ -60,5 +81,5 @@ function start() {
     addEventListener("popstate", handlePopstate);
 }
 
-export default { start };
+export default { start, getParams, navigateTo };
     
