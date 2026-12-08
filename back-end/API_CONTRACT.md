@@ -1,0 +1,131 @@
+# M3GAN Guardian - API contract
+
+Base URL: `http://localhost:8080/api`
+
+All requests and responses use JSON. All location data is simulated. Field names match the frontend (`lat`, `lng`, `radius`, `status`).
+
+## Children
+
+| Method | Path | Description | Status |
+|---|---|---|---|
+| GET | `/children` | List children | 200 |
+| GET | `/children/{id}` | Get one child | 200, 404 |
+| POST | `/children` | Create a child (`Location` header points to the new child) | 201, 400 |
+| PUT | `/children/{id}` | Update a child | 200, 400, 404 |
+| DELETE | `/children/{id}` | Delete a child, remove it from all zones and delete its events | 204, 404 |
+
+Request (POST, PUT). Only `name` and `age` are used:
+
+```json
+{ "name": "Ana", "age": 10 }
+```
+
+- POST: the `id` is assigned by the server. A request that sends an `id` is rejected with `400`.
+- PUT: the `id` comes from the path. `lat`, `lng` and `updatedAt` are not changed by an update.
+
+Response:
+
+```json
+{
+  "id": 1,
+  "name": "Ana",
+  "age": 10,
+  "location": "School",
+  "status": "SAFE",
+  "lat": 38.7223,
+  "lng": -9.1393,
+  "updatedAt": "2026-12-07T08:20:00Z"
+}
+```
+
+- `status` is `SAFE`, `LATE` or `ALERT`. `LATE` depends on routes and schedules (phase 2).
+- `location` is the name of the zone the child is in, or `"Unknown"`.
+- `lat`, `lng` and `updatedAt` are `null` until a position is received.
+- `updatedAt` is an ISO instant. The frontend formats it.
+
+## Zones (shared between children)
+
+| Method | Path | Description | Status |
+|---|---|---|---|
+| GET | `/zones` | List all zones | 200 |
+| GET | `/children/{id}/zones` | List the zones of a child | 200, 404 |
+| POST | `/zones` | Create a zone | 201, 400 |
+| PUT | `/zones/{zoneId}` | Update a zone (does not change `childIds`) | 200, 400, 404 |
+| DELETE | `/zones/{zoneId}` | Delete a zone | 204, 404 |
+| PUT | `/zones/{zoneId}/children/{childId}` | Assign a child to a zone | 204, 404 |
+| DELETE | `/zones/{zoneId}/children/{childId}` | Remove a child from a zone | 204, 404 |
+
+Request (POST, PUT):
+
+```json
+{ "name": "Home", "lat": 38.7223, "lng": -9.1393, "radius": 100 }
+```
+
+Response (a new zone starts with an empty `childIds`):
+
+```json
+{ "id": 1, "name": "Home", "lat": 38.7223, "lng": -9.1393, "radius": 100, "childIds": [1, 2] }
+```
+
+`radius` is in meters.
+
+## Location, simulation and SOS
+
+| Method | Path | Description | Status |
+|---|---|---|---|
+| POST | `/children/{id}/locations` | Send a new position | 201, 400, 404 |
+| POST | `/children/{id}/simulation` | Start the simulated route | 201, 404, 409 |
+| DELETE | `/children/{id}/simulation` | Stop the route (404 if not running) | 204, 404 |
+| POST | `/children/{id}/sos` | Create an SOS event (no body) | 201, 404 |
+
+The current position of a child is read from `GET /children/{id}` (`lat`, `lng`, `updatedAt`).
+
+Position (request):
+
+```json
+{ "lat": 38.7370, "lng": -9.1425 }
+```
+
+## Events
+
+| Method | Path | Description | Status |
+|---|---|---|---|
+| GET | `/events?childId=1` | List events, newest first (`childId` is optional) | 200 |
+| GET | `/children/{id}/events` | List the events of a child, newest first | 200, 404 |
+| PATCH | `/events/{id}` | Mark as read | 200, 400, 404 |
+
+PATCH request:
+
+```json
+{ "read": true }
+```
+
+Event:
+
+```json
+{ "id": 7, "childId": 1, "type": "ARRIVED", "zone": "School", "time": "08:24", "read": false }
+```
+
+- `type` is `ARRIVED`, `LEFT` or `ALERT` (SOS creates an `ALERT`).
+- `zone` is `null` for an SOS outside any zone.
+- `time` is `HH:mm`, as the frontend shows it.
+
+## Validation
+
+| Field | Rule |
+|---|---|
+| `name` | Required, not blank, 2 to 64 characters |
+| `age` | 0 to 17 |
+| `lat` | -90 to 90 |
+| `lng` | -180 to 180 |
+| `radius` | Greater than 0 |
+
+An invalid request returns `400`.
+
+## Errors
+
+For now `404` and `400` return an empty body. A global error format is planned:
+
+```json
+{ "status": 404, "message": "Child does not exist" }
+```
