@@ -13,16 +13,19 @@ export const children = [
 
 // Safe zones. radius in metres
 export const zones = [
-    { id: 1, name: "Home", address: "", lat: 38.7139, lng: -9.1334, radius: 100 },
-    { id: 2, name: "School", address: "", lat: 38.7223, lng: -9.1393, radius: 150 },
-    { id: 3, name: "Grandma's house", address: "", lat: 38.708, lng: -9.145, radius: 80 },
+    { id: 1, name: "Home", address: "", lat: 38.7139, lng: -9.1334, radius: 100, childIds: [1, 2] },
+    { id: 2, name: "School", address: "", lat: 38.7223, lng: -9.1393, radius: 150, childIds: [1, 2] },
+    { id: 3, name: "Grandma's house", address: "", lat: 38.708, lng: -9.145, radius: 80, childIds: [1, 2] },
+    { id: 4, name: "Soccer field", address: "", lat: 38.715, lng: -9.13, radius: 50, childIds: [1] },
+    { id: 5, name: "Maya's house", address: "", lat: 38.72, lng: -9.14, radius: 50, childIds: [2] },
 ];
 
 // Today's events per child, newest first. type: "LEFT" | "ARRIVED" | "ALERT"
 export const events = [
-    { childId: 1, time: "08:24", type: "ARRIVED", zone: "School" },
-    { childId: 1, time: "08:20", type: "LEFT", zone: "Home" },
-    { childId: 2, time: "08:19", type: "LEFT", zone: "Home" },
+    { childId: 1, time: "08:26", type: "ARRIVED", zone: "School", late: false },
+    { childId: 1, time: "08:00", type: "LEFT", zone: "Home" },
+    { childId: 2, time: "08:35", type: "ARRIVED", zone: "School", late: true },
+    { childId: 2, time: "08:05", type: "LEFT", zone: "Home" },
 ];
 
 // Saved routes. schedule = on which days, at what time he leaves

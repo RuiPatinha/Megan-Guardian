@@ -9,9 +9,9 @@ export async function init() {
 
         render(children, {
             // "View on map" → that child's page
-            onViewMap: (child) => router.navigate(`/children/${child.id}`),
+            onViewMap: (child) => router.navigateTo(`/children/${child.id}`),
             // "Trips" → the routes page
-            onTrips: () => router.navigate("/routes"),
+            onTrips: () => router.navigateTo("/routes"),
         });
     } catch (error) {
         const main = document.getElementById("main-content");

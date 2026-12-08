@@ -38,9 +38,9 @@ async function removeChild(id) {
 }
 
 // later: GET /api/children/{id}/events
-async function getChildEvents(childId) {
+async function getChildEvents(id) {
     await sleep();
-    return events.filter((event) => event.childId === Number(childId));
+    return events.filter((event) => event.childId === Number(id));
 }
 
 export default { getChildren, getChild, addChild, removeChild, getChildEvents };

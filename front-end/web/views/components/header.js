@@ -5,7 +5,8 @@ export default function header() {
     pageTitle.textContent = "M3GAN GUARDIAN";
 
     const nav = document.createElement("nav");
-    nav.innerHTML = `<a href="/dashboard">Dashboard</a>
+    // change / to /dashboard when login is implemented
+    nav.innerHTML = `<a href="/">Dashboard</a> 
                      <a href="/children">Children</a>
                      <a href="/safezones">Safe Zones</a>
                      <a href="/routes">Routes</a>

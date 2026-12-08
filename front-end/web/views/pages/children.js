@@ -103,7 +103,7 @@ function createAddChildForm(handlers) {
     nameInput.className = "input";
     nameInput.id = "child-name";
     nameInput.type = "text";
-    nameInput.placeholder = "e.g. Leo";
+    nameInput.placeholder = "e.g. Banana";
     nameInput.required = true;
 
     nameLabel.appendChild(nameInput);
@@ -118,8 +118,8 @@ function createAddChildForm(handlers) {
     ageInput.className = "input";
     ageInput.id = "child-age";
     ageInput.type = "number";
-    ageInput.min = "0";
-    ageInput.max = "17";
+    ageInput.min = "1";
+    ageInput.max = "20";
     ageInput.placeholder = "e.g. 10";
     ageInput.required = true;
 
