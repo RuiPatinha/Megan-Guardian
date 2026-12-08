@@ -1,13 +1,11 @@
 package com.m3gan.guardian.services;
 
+import com.m3gan.guardian.exceptions.ChildNotFoundException;
 import com.m3gan.guardian.models.Child;
 import org.springframework.stereotype.Service;
 
 import java.time.Instant;
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 
 @Service
 public class ChildServiceImpl implements ChildService {
@@ -24,6 +22,32 @@ public class ChildServiceImpl implements ChildService {
     public List<Child> list() {
         return new ArrayList<>(children.values());
     }
+
+    @Override
+    public Child get(Integer id) throws ChildNotFoundException {
+        return Optional.ofNullable(children.get(id)).orElseThrow(ChildNotFoundException::new);
+    }
+
+    @Override
+    public Child add(Child child) {
+        child.setId(nextId++);
+        children.put(child.getId(), child);
+        return child;
+    }
+
+    @Override
+    public void delete(Integer id) throws ChildNotFoundException {
+        Optional.ofNullable(children.remove(id)).orElseThrow(ChildNotFoundException::new);
+    }
+
+    @Override
+    public Child update(Integer id, Child child) throws ChildNotFoundException {
+        Child existing = get(id);
+        existing.setName(child.getName());
+        existing.setAge(child.getAge());
+        return existing;
+    }
+
 
     private void addSample(String name, int age, double lat, double lng) {
         Child child = new Child();
