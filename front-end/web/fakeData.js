@@ -16,7 +16,7 @@ export const zones = [
     { id: 1, name: "Home", address: "", lat: 38.7139, lng: -9.1334, radius: 100, childIds: [1, 2] },
     { id: 2, name: "School", address: "", lat: 38.7223, lng: -9.1393, radius: 150, childIds: [1, 2] },
     { id: 3, name: "Grandma's house", address: "", lat: 38.708, lng: -9.145, radius: 80, childIds: [1, 2] },
-    { id: 4, name: "Soccer field", address: "", lat: 38.715, lng: -9.13, radius: 50, childIds: [1] },
+    { id: 4, name: "Soccer field", address: "", lat: 38.7527, lng: -9.1847, radius: 150, childIds: [1] },
     { id: 5, name: "Maya's house", address: "", lat: 38.72, lng: -9.14, radius: 50, childIds: [2] },
 ];
 
