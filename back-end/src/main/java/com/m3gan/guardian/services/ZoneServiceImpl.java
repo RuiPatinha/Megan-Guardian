@@ -21,7 +21,9 @@ public class ZoneServiceImpl implements ZoneService {
         // same places as the frontend fake data; children 1 and 2 are the samples in ChildServiceImpl
         addSample("Home", 38.7139, -9.1334, 100, 1, 2);
         addSample("School", 38.7223, -9.1393, 150, 1, 2);
-        addSample("Grandma's house", 38.708, -9.145, 80);
+        addSample("Grandma's house", 38.708, -9.145, 80, 1, 2);
+        addSample("Soccer field", 38.715, -9.13, 50, 1);
+        addSample("Maya's house", 38.72, -9.14, 50, 2);
     }
 
     @Override
