@@ -15,7 +15,7 @@ export async function init() {
             : [];
 
         const zones = child
-            ? await zonesService.getZones()
+            ? (await zonesService.getZones()).filter(zone => zone.childIds.includes(child.id))
             : [];
 
         if (location.pathname !== currentPath) return;

@@ -27,7 +27,7 @@ export default function render(child, events = [], zones = [], handlers = {}) {
         return;
     }
 
-    const status = statusInfo(child.status);
+    const status = statusInfo(child.status, child);
 
     const heading = element(
         "div",
@@ -97,6 +97,27 @@ export default function render(child, events = [], zones = [], handlers = {}) {
             hint.textContent = "Map unavailable.";
             return;
         }
+
+        // Focus on the child and relevant locations.
+        const locationNames = (child.location ?? "").split("→")
+            .map(name => name.trim());
+
+        const relevantZones = zones.filter(zone =>
+            locationNames.includes(zone.name) &&
+            Number.isFinite(zone.lat) &&
+            Number.isFinite(zone.lng)
+        );
+
+        const points = [child, ...relevantZones].map(point =>
+            [point.lat, point.lng]
+        );
+
+        map.fitBounds(points, {
+            paddingTopLeft: [30, 30],
+            paddingBottomRight: [65, 35],
+            maxZoom: 16,
+            animate: false
+        });
 
         // Prevent accidental map interaction while scrolling.
         map.scrollWheelZoom.disable();

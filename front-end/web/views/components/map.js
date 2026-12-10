@@ -15,7 +15,7 @@ const MAP_STYLES = {
     dark: {
         tiles: "dark_all",
         zone: "#7ee0b5",
-        outline: "#0e0f13",
+        outline: "#101823",
         statuses: {
             SAFE: "#7ee0b5",
             LATE: "#ffc857",
@@ -36,6 +36,20 @@ function getTileUrl(theme) {
     return `https://basemaps.cartocdn.com/rastertiles/${style}/{z}/{x}/{y}.png?key=${CARTO_KEY}`;
 }
 
+function hasPosition(item) {
+    return item &&
+        Number.isFinite(item.lat) &&
+        Number.isFinite(item.lng) &&
+        Math.abs(item.lat) <= 90 &&
+        Math.abs(item.lng) <= 180;
+}
+
+function createLabel(text) {
+    const label = document.createElement("span");
+    label.textContent = text;
+    return label;
+}
+
 export function createMap(
     container,
     { zones = [], markers = [], center, zoom = 14 } = {}
@@ -49,7 +63,19 @@ export function createMap(
     let currentTheme = getTheme();
     let style = MAP_STYLES[currentTheme];
 
-    const start = center ?? markers[0] ?? zones[0] ?? {
+    const validZones = zones.filter(zone =>
+        hasPosition(zone) &&
+        Number.isFinite(zone.radius) &&
+        zone.radius > 0
+    );
+
+    const validMarkers = markers.filter(hasPosition);
+
+    const start = [
+        center,
+        ...validMarkers,
+        ...validZones
+    ].find(hasPosition) ?? {
         lat: 38.7223,
         lng: -9.1393
     };
@@ -64,27 +90,48 @@ export function createMap(
         maxZoom: 19
     }).addTo(map);
 
-    const zoneLayers = zones.map(zone => {
-        return L.circle([zone.lat, zone.lng], {
+
+    const zoneLayers = validZones.map(zone => {
+        const area = L.circle([zone.lat, zone.lng], {
             radius: zone.radius,
             color: style.zone,
+            fillColor: style.zone,
             weight: 2,
-            fillOpacity: 0.12
-        })
-            .addTo(map)
-            .bindTooltip(zone.name);
+            fillOpacity: 0.10
+        }).addTo(map);
+
+        const pin = L.circleMarker([zone.lat, zone.lng], {
+            radius: 5,
+            color: style.zone,
+            fillColor: style.outline,
+            weight: 2,
+            fillOpacity: 1
+        }).addTo(map).bindTooltip(createLabel(zone.name), {
+            permanent: true,
+            direction: "top",
+            offset: [0, -7],
+            className: "guardian-zone-label"
+        });
+
+        return { area, pin };
     });
 
-    const markerLayers = markers.map(marker => {
+    const markerLayers = validMarkers.map(marker => {
         const layer = L.circleMarker([marker.lat, marker.lng], {
-            radius: 9,
+            radius: 11,
             color: style.outline,
             weight: 3,
-            fillColor: style.statuses[marker.status] ?? "#f2a7c3",
+            fillColor: style.statuses[marker.status] ?? "#8592a3",
             fillOpacity: 1
         })
             .addTo(map)
-            .bindTooltip(marker.name);
+            .bringToFront()
+            .bindTooltip(createLabel(marker.name), {
+                permanent: true,
+                direction: "right",
+                offset: [14, 0],
+                className: "guardian-child-label"
+            });
 
         return {
             layer,
@@ -103,17 +150,23 @@ export function createMap(
 
         tiles.setUrl(getTileUrl(currentTheme));
 
-        zoneLayers.forEach(layer => {
-            layer.setStyle({
+
+        zoneLayers.forEach(({ area, pin }) => {
+            area.setStyle({
                 color: style.zone,
                 fillColor: style.zone
+            });
+
+            pin.setStyle({
+                color: style.zone,
+                fillColor: style.outline
             });
         });
 
         markerLayers.forEach(({ layer, status }) => {
             layer.setStyle({
                 color: style.outline,
-                fillColor: style.statuses[status] ?? "#f2a7c3"
+                fillColor: style.statuses[status] ?? "#8592a3"
             });
         });
     });

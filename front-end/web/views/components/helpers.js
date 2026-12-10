@@ -4,10 +4,34 @@ export function clearMain() {
     return main;
 }
 
-// Turns a child's status from the API into the CSS class and the badge text.
-// The classes come from styles.css (status-safe, status-late, status-alert).
-export function statusInfo(status) {
-    if (status === "ALERT") return { className: "status-alert", label: "ALERT" };
-    if (status === "LATE") return { className: "status-late", label: "Late" };
-    return { className: "status-safe", label: "Safe" };
+// Convert the reported status into a visual state.
+export function statusInfo(status, child) {
+    if (status === "ALERT") {
+        return { className: "status-alert", label: "ALERT" };
+    }
+
+    if (child) {
+        const hasPosition =
+            Number.isFinite(child.lat) &&
+            Number.isFinite(child.lng) &&
+            Math.abs(child.lat) <= 90 &&
+            Math.abs(child.lng) <= 180;
+
+        if (!hasPosition) {
+            return {
+                className: "status-unknown",
+                label: "No location"
+            };
+        }
+    }
+
+    if (status === "LATE") {
+        return { className: "status-late", label: "Late" };
+    }
+
+    if (status === "SAFE") {
+        return { className: "status-safe", label: "Safe" };
+    }
+
+    return { className: "status-unknown", label: "Unknown" };
 }

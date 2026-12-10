@@ -11,12 +11,28 @@ export async function init() {
             ?? children.find(child => child.status === "LATE")
             ?? children[0];
 
-        const [eventsResult, zonesResult] = await Promise.allSettled([
-            Promise.resolve().then(() =>
-                priority ? childrenService.getChildEvents(priority.id) : []
+        // Load activity for every child, not only the priority child.
+        const results = await Promise.allSettled([
+            ...children.map(child =>
+                Promise.resolve().then(() =>
+                    childrenService.getChildEvents(child.id)
+                )
             ),
             Promise.resolve().then(() => zonesService.getZones())
         ]);
+
+        const zonesResult = results.pop();
+
+        const familyActivity = children.map((child, index) => ({
+            child,
+            events: results[index].status === "fulfilled"
+                ? results[index].value
+                : null
+        }));
+
+        const priorityActivity = familyActivity.find(
+            item => item.child.id === priority?.id
+        );
 
         if (location.pathname !== "/") return;
 
@@ -25,8 +41,11 @@ export async function init() {
             onTrips: () => router.navigateTo("/routes")
         }, {
             priority,
-            events: eventsResult.status === "fulfilled" ? eventsResult.value : null,
-            zones: zonesResult.status === "fulfilled" ? zonesResult.value : []
+            events: priorityActivity ? priorityActivity.events : [],
+            familyActivity,
+            zones: zonesResult.status === "fulfilled"
+                ? zonesResult.value
+                : []
         });
 
     } catch (error) {

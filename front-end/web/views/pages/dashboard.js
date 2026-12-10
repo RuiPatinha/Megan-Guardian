@@ -8,213 +8,344 @@ function element(tag, className = "", text = "") {
     return node;
 }
 
-function mapButton(child, handlers) {
-    const button = element("button", "btn btn-primary", "View on map");
-    button.type = "button";
-    button.addEventListener("click", () => handlers.onViewMap?.(child));
-    return button;
+function hasPosition(point) {
+    return Number.isFinite(point?.lat) &&
+        Number.isFinite(point?.lng) &&
+        Math.abs(point.lat) <= 90 &&
+        Math.abs(point.lng) <= 180;
 }
 
 function eventText(event) {
     if (event.type === "ARRIVED") {
-        return `${event.late ? "Arrived late at" : "Arrived at"} ${event.zone}`;
+        return `${event.late ? "Arrived late at" : "Arrived at"} ${event.zone ?? "Unknown"}`;
     }
 
-    if (event.type === "LEFT") return `Left ${event.zone}`;
-    if (event.type === "ALERT") return "Alert received";
+    if (event.type === "LEFT") {
+        return `Left ${event.zone ?? "Unknown"}`;
+    }
+
+    if (event.type === "ALERT") {
+        return "Alert received";
+    }
 
     return event.type;
 }
 
-function hasPosition(point) {
-    return Number.isFinite(point?.lat) && Number.isFinite(point?.lng);
+function needsAttention(event) {
+    return event.read !== true && (
+        event.type === "ALERT" ||
+        (event.type === "ARRIVED" && event.late)
+    );
+}
+
+function collectEvents(activity) {
+    const items = [];
+    const seen = new Set();
+
+    for (const { child, events } of activity) {
+        for (const event of events ?? []) {
+            const key = JSON.stringify(
+                event.id != null
+                    ? [child.id, event.id]
+                    : [child.id, event.type, event.time, event.zone]
+            );
+
+            if (seen.has(key)) continue;
+
+            seen.add(key);
+            items.push({ child, event });
+        }
+    }
+
+    return items.sort((a, b) =>
+        String(b.event.time ?? "").localeCompare(
+            String(a.event.time ?? "")
+        )
+    );
 }
 
 export default function render(children = [], handlers = {}, data = {}) {
     const main = clearMain();
+    const page = element("div", "family-dashboard");
 
-    const page = element("div", "atlas-dashboard");
+    page.append(element("h1", "overview-title", "Family overview"));
     main.append(page);
 
-    page.append(element("h1", "atlas-title", "Family overview"));
-
-    const child = data.priority;
-
-    if (!child) {
+    if (!children.length) {
         page.append(element(
-            "p",
-            "muted",
+            "section",
+            "panel muted",
             "No children yet. Add one in Children."
         ));
         return;
     }
 
-    const status = statusInfo(child.status);
+    const activity = data.familyActivity ?? [];
+    const events = collectEvents(activity);
+    const incomplete = activity.some(item => item.events === null);
 
-    const hero = element("section", "atlas-hero");
-
-    const details = element(
-        "article",
-        `panel atlas-details ${status.className}`
+    const notices = events.filter(item =>
+        needsAttention(item.event)
     );
 
-    const name = element("div", "atlas-name");
-
-    name.append(
-        element("h2", "", child.name),
-        element("span", "status-badge", status.label)
+    const history = events.filter(item =>
+        !needsAttention(item.event)
     );
 
-    const stops = (child.location ?? "Unknown")
-        .split("→")
-        .map(stop => stop.trim());
+    page.append(createAlerts(notices, incomplete));
 
-    details.append(
-        element("p", "eyebrow", "Priority overview"),
-        name,
-        element("p", "atlas-location", stops.join(" to ")),
-        element("p", "muted", `Last update ${child.updatedAt ?? "—"}`)
+    const overview = element("div", "overview-columns");
+
+    const family = element("section", "panel overview-family");
+    const familyHeading = element("div", "overview-panel-heading");
+
+    familyHeading.append(
+        element("h2", "", "My family"),
+        element("span", "muted", String(children.length))
     );
 
-    if (stops.length === 2) {
-        const route = element("div", "atlas-route");
+    family.append(familyHeading);
 
-        route.append(
-            element("span", "", stops[0]),
-            element("span", "", stops[1])
-        );
-
-        details.append(route);
+    for (const child of children) {
+        family.append(createFamilyMember(child, handlers));
     }
 
-    if (data.events?.length) {
-        details.append(element(
-            "p",
-            "atlas-event-summary",
-            eventText(data.events[0])
-        ));
-    }
-
-    details.append(mapButton(child, handlers));
-
-    const mapPanel = element("section", "panel atlas-map-panel");
-    const mapBox = element("div", "map atlas-map");
+    const mapPanel = element("section", "panel overview-map-panel");
+    const mapBox = element("div", "map overview-map");
 
     mapPanel.append(
-        element("h2", "", "Last known location"),
+        element("h2", "", "Family location"),
         mapBox,
-        element("p", "muted", "Simulated location · not live GPS")
+        element("p", "muted overview-map-note",
+            "Simulated locations · not live GPS")
     );
 
-    hero.append(details, mapPanel);
-    page.append(hero);
+    overview.append(family, mapPanel);
+    page.append(overview);
 
-    const lower = element("div", "atlas-lower");
+    page.append(createActivity(history, incomplete));
 
-    const family = element("section", "panel");
-    family.append(element("h2", "", "Other family members"));
+    setupFamilyMap(main, page, mapBox, children, data.zones ?? []);
+}
 
-    const others = children.filter(item => item.id !== child.id);
+function createFamilyMember(child, handlers) {
+    const status = statusInfo(child.status, child);
 
-    for (const other of others) {
-        const info = statusInfo(other.status);
+    const row = element(
+        "button",
+        `overview-member ${status.className}`
+    );
+
+    row.type = "button";
+    row.addEventListener("click", () => handlers.onViewMap?.(child));
+
+    const avatar = element(
+        "span",
+        "avatar overview-avatar",
+        child.name.charAt(0).toUpperCase()
+    );
+
+    avatar.setAttribute("aria-hidden", "true");
+
+    const identity = element("span", "overview-identity");
+
+    identity.append(
+        element("strong", "", child.name),
+        element(
+            "span",
+            "overview-place",
+            hasPosition(child)
+                ? child.location ?? "Unknown"
+                : "No position yet"
+        )
+    );
+
+    const arrow = element("span", "overview-arrow", "›");
+    arrow.setAttribute("aria-hidden", "true");
+
+    row.append(
+        avatar,
+        identity,
+        element("span", "status-badge", status.label),
+        arrow
+    );
+
+    return row;
+}
+
+function createAlerts(items, incomplete) {
+    const panel = element("section", "panel overview-alerts");
+    const heading = element("div", "overview-panel-heading");
+
+    heading.append(
+        element("h2", "", "Needs attention"),
+        element("span", "atlas-attention-count", String(items.length))
+    );
+
+    panel.append(heading);
+
+    items.sort((a, b) =>
+        Number(b.event.type === "ALERT") -
+        Number(a.event.type === "ALERT")
+    );
+
+    for (const { child, event } of items) {
+        const critical = event.type === "ALERT";
 
         const row = element(
             "div",
-            `list-item atlas-member ${info.className}`
+            `atlas-notice ${critical ? "notice-critical" : "notice-warning"}`
         );
 
-        const identity = element("div", "list-main");
+        const icon = element("span", "atlas-notice-icon", "!");
+        icon.setAttribute("aria-hidden", "true");
 
-        identity.append(
-            element("strong", "", other.name),
-            element("span", "list-sub", other.location ?? "Unknown")
+        const content = element("div", "overview-notice-text");
+
+        content.append(
+            element("span", "atlas-notice-level",
+                critical ? "Critical alert" : "Warning"),
+            element("strong", "",
+                `${child.name} · ${eventText(event)}`)
         );
 
         row.append(
-            identity,
-            element("span", "status-badge", info.label),
-            mapButton(other, handlers)
+            icon,
+            content,
+            element("span", "overview-time", event.time ?? "")
         );
 
-        family.append(row);
+        panel.append(row);
     }
 
-    if (!others.length) {
-        family.append(element("p", "muted", "No other children."));
-    }
-
-    const history = element("section", "panel");
-
-    history.append(element(
-        "h2",
-        "",
-        `Today's activity — ${child.name}`
-    ));
-
-    for (const event of data.events ?? []) {
-        const row = element("div", "atlas-event");
-
-        row.append(
-            element("strong", "", event.time),
-            element("span", "", eventText(event))
-        );
-
-        history.append(row);
-    }
-
-    if (!data.events?.length) {
-        history.append(element(
+    if (!items.length && !incomplete) {
+        panel.append(element(
             "p",
             "muted",
-            data.events === null
-                ? "Activity unavailable."
-                : "No events yet."
+            "No new alerts or warnings."
         ));
     }
 
-    lower.append(family, history);
-    page.append(lower);
-
-    if (!hasPosition(child)) {
-        mapBox.textContent = "No tracker position yet.";
-        return;
+    if (incomplete) {
+        panel.append(element(
+            "p",
+            "muted",
+            "Some activity is unavailable."
+        ));
     }
 
-    const places = (data.zones ?? []).filter(
-        zone => stops.includes(zone.name) && hasPosition(zone)
-    );
+    return panel;
+}
 
-    try {
-        const map = createMap(mapBox, {
-            zones: places,
-            markers: [child],
-            center: child
-        });
+function createActivity(items, incomplete) {
+    const panel = element("section", "panel overview-activity");
 
-        if (!map) return;
+    panel.append(element("h2", "", "Recent activity"));
 
-        if (places.length) {
-            map.fitBounds([
-                [child.lat, child.lng],
-                ...places.map(zone => [zone.lat, zone.lng])
-            ], {
-                padding: [30, 30],
-                maxZoom: 16
-            });
+    for (const { child, event } of items) {
+        const row = element("div", "overview-event");
+
+        row.append(
+            element("span", "overview-time", event.time ?? ""),
+            element("strong", "overview-event-name", child.name),
+            element("span", "overview-event-text", eventText(event))
+        );
+
+        panel.append(row);
+    }
+
+    if (!items.length) {
+        panel.append(element(
+            "p",
+            "muted",
+            incomplete ? "Activity unavailable." : "No other events yet."
+        ));
+    }
+
+    return panel;
+}
+
+function setupFamilyMap(main, page, container, children, zones) {
+    const mobile = window.matchMedia("(max-width: 760px)");
+    let map = null;
+
+    function syncMap() {
+        // The dashboard map is only needed on larger screens.
+        if (mobile.matches) {
+            if (map) {
+                map.remove();
+                map = null;
+            }
+
+            container.replaceChildren();
+            return;
         }
 
-        const observer = new MutationObserver(() => {
-            if (page.isConnected) return;
+        if (map) return;
 
-            observer.disconnect();
-            map.remove();
-        });
+        const markers = children.filter(hasPosition);
 
-        observer.observe(main, { childList: true });
+        if (!markers.length) {
+            container.textContent = "No tracker positions yet.";
+            return;
+        }
 
-    } catch (error) {
-        mapBox.textContent = "Map unavailable.";
-        console.error(error);
+        const places = zones.filter(zone =>
+            hasPosition(zone) &&
+            markers.some(child =>
+                zone.childIds?.includes(child.id) &&
+                (child.location ?? "")
+                    .split("→")
+                    .map(name => name.trim())
+                    .includes(zone.name)
+            )
+        );
+
+        try {
+            map = createMap(container, {
+                zones: places,
+                markers,
+                center: markers[0]
+            });
+
+            if (!map) return;
+
+            map.fitBounds(
+                [...markers, ...places].map(point =>
+                    [point.lat, point.lng]
+                ),
+                {
+                    padding: [40, 35],
+                    maxZoom: 16,
+                    animate: false
+                }
+            );
+
+            map.scrollWheelZoom.disable();
+
+        } catch (error) {
+            if (map) {
+                map.remove();
+                map = null;
+            }
+
+            container.textContent = "Map unavailable.";
+            console.error(error);
+        }
     }
+
+    mobile.addEventListener("change", syncMap);
+
+    const observer = new MutationObserver(() => {
+        if (page.isConnected) return;
+
+        observer.disconnect();
+        mobile.removeEventListener("change", syncMap);
+
+        if (map) map.remove();
+    });
+
+    observer.observe(main, { childList: true });
+
+    syncMap();
 }
