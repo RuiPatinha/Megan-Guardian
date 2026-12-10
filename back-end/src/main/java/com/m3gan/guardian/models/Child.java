@@ -10,6 +10,15 @@ public class Child {
     private Double lat;
     private Double lng;
     private Instant updatedAt;
+    private String location = "Unknown";
+
+    public String getLocation() {
+        return location;
+    }
+
+    public void setLocation(String location) {
+        this.location = location;
+    }
 
     public Integer getId() {
         return id;
