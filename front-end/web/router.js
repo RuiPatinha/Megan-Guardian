@@ -2,21 +2,20 @@ import routes from "./routes.js";
 
 let currentParams = {};
 
-
 function handlePopstate(event) {
-    const state = event.state;
-    
-    const route = state ?? routes.dashboard; // default to dashboard if no state
+    const route = event.state ?? routes.dashboard;
+
     currentParams = route.params ?? {};
-    setCurentRoute(route);
+
+    setCurrentRoute(route);
     launchController(route.controller);
-}     
+}
 
 function setAnchorEventListener() {
-    const anchors = document.querySelectorAll("nav a");
+    const anchors = document.querySelectorAll("nav a, a.brand");
 
-    anchors.forEach((anchor) => {
-        anchor.addEventListener("click", (event) => {
+    anchors.forEach(anchor => {
+        anchor.addEventListener("click", event => {
             event.preventDefault();
             navigateTo(anchor.pathname);
         });
@@ -25,14 +24,20 @@ function setAnchorEventListener() {
 
 async function launchController(controllerName) {
     try {
-        const controllerModule = await import(`./controllers/${controllerName}.js`);
-        controllerModule.init();
+        const controllerModule = await import(
+            `./controllers/${controllerName}.js`
+        );
+
+        await controllerModule.init();
     } catch (error) {
-        console.error(`Error loading controller ${controllerName}:`, error);
+        console.error(
+            `Error loading controller ${controllerName}:`,
+            error
+        );
     }
 }
 
-function setCurentRoute(route) {
+function setCurrentRoute(route) {
     routes.currentPath.path = route.path;
     routes.currentPath.controller = route.controller;
 }
@@ -45,28 +50,53 @@ function navigateTo(path, firstLoad = false) {
     let route;
 
     if (path.startsWith("/children/")) {
+        const previousPath = routes.currentPath.path;
+
+        let returnTo = null;
+
+        if (firstLoad && history.state?.path === path) {
+            returnTo = history.state.returnTo ?? null;
+        } else if (previousPath === "/" || previousPath === "/children") {
+            returnTo = previousPath;
+        }
+
         route = {
-            path: path,
+            path,
             controller: routes.childrenLocation.controller,
             params: { id: path.split("/")[2] },
+            returnTo
         };
     }
-    
+
     if (!route) {
-        const routeKey = Object.keys(routes).find((key) => routes[key].path === path);
+        const routeKey = Object.keys(routes).find(
+            key => routes[key].path === path
+        );
+
         route = routes[routeKey] ?? routes.dashboard;
     }
 
     currentParams = route.params ?? {};
 
-    setCurentRoute(route);
-    
-    firstLoad 
-    ? history.replaceState(route,"", route.path) 
-    : history.pushState(route, "", route.path);
+    setCurrentRoute(route);
+
+    if (firstLoad) {
+        history.replaceState(route, "", route.path);
+    } else {
+        history.pushState(route, "", route.path);
+    }
 
     launchController(route.controller);
+}
 
+function goBackFromChild() {
+    const returnTo = history.state?.returnTo;
+
+    if (returnTo === "/" || returnTo === "/children") {
+        history.back();
+    } else {
+        navigateTo("/", true);
+    }
 }
 
 function getParams() {
@@ -74,12 +104,16 @@ function getParams() {
 }
 
 function start() {
-    const path = location.pathname;
+    navigateTo(location.pathname, true);
 
-    navigateTo(path, true);
     setAnchorEventListener();
+
     addEventListener("popstate", handlePopstate);
 }
 
-export default { start, getParams, navigateTo };
-    
+export default {
+    start,
+    getParams,
+    navigateTo,
+    goBackFromChild
+};

@@ -496,7 +496,9 @@ input[type="range"] {
 /* =========================================================
    Your own styles go below this line
    ========================================================= */
-   /* ---------- App layout: sidebar on the left, page on the right ---------- */
+
+/* Application layout */
+
 html,
 body {
     min-height: 100%;
@@ -504,64 +506,987 @@ body {
 }
 
 #app {
-    display: flex;          /* children side by side */
-    min-height: 100vh;      /* at least the full screen height */
-}
-
-/* The sidebar (your header.js) */
-#app > header {
-    width: 240px;
-    flex-shrink: 0;         /* don't let it get squeezed */
-    padding: 28px 20px;
-    background: var(--bg-sidebar);
-    border-right: 1px solid var(--border);
     display: flex;
     flex-direction: column;
-    gap: 28px;
+    min-height: 100vh;
 }
 
-#app > header h1 {
-    font-size: 20px;
+/* Global header */
+
+#app > header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+    padding: 18px 32px;
+    background: var(--bg-sidebar);
+    border-bottom: 1px solid var(--border);
+}
+
+/* Brand identity */
+
+.brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-shrink: 0;
+}
+
+.brand-logo {
+    width: 42px;
+    height: 42px;
+    flex-shrink: 0;
+    color: var(--accent);
+}
+
+.brand-name {
+    font-family: var(--font-heading);
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: -0.8px;
+}
+
+/* Navigation */
+
+#main-navigation {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+#main-navigation a {
+    padding: 12px 16px;
+    border-radius: var(--radius);
+    color: var(--text-soft);
+    font-size: 14px;
+    font-weight: 500;
+}
+
+#main-navigation a:hover,
+#main-navigation a.active {
+    background: var(--surface-hover);
+    color: var(--accent);
+}
+
+.menu-toggle {
+    display: none;
+    min-height: 44px;
+    padding: 8px 14px;
+    background: transparent;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius);
+    color: var(--text);
+    font: inherit;
+    cursor: pointer;
+}
+
+/* Mobile navigation */
+
+@media (max-width: 900px) {
+    #app > header {
+        flex-wrap: wrap;
+        padding: 12px 16px;
+        gap: 12px;
+    }
+
+    .brand {
+        gap: 8px;
+        min-width: 0;
+        flex-shrink: 1;
+    }
+
+    .brand-logo {
+        width: 34px;
+        height: 34px;
+    }
+
+    .brand-name {
+        font-size: 19px;
+    }
+
+    .menu-toggle {
+        display: block;
+    }
+
+    #main-navigation {
+        display: none;
+        flex-direction: column;
+        align-items: stretch;
+        width: 100%;
+    }
+
+    #app > header.menu-open #main-navigation {
+        display: flex;
+    }
+
+    #main-content {
+        padding: 16px;
+        gap: 16px;
+    }
+
+    .card-grid {
+        grid-template-columns: repeat(
+            auto-fit,
+            minmax(min(100%, 260px), 1fr)
+        );
+    }
+}
+
+/* ---------- Atlas colour themes ---------- */
+
+:root {
+    color-scheme: light;
+
+    --bg: #faf8f3;
+    --bg-sidebar: #faf8f3;
+    --surface: #ffffff;
+    --surface-hover: #edf1fa;
+    --border: #deddd6;
+    --border-strong: #a4afc1;
+
+    --text: #10152a;
+    --text-soft: #36445c;
+    --text-muted: #526078;
+
+    --accent: #204fce;
+    --accent-text: #ffffff;
+
+    --m3gan-bg: #eef2ff;
+    --m3gan-border: #b7c5f3;
+    --m3gan-text: #243d94;
+
+    --safe: #216b46;
+    --safe-bg: #e0f3e8;
+    --caution: #875000;
+    --caution-bg: #fff0cc;
+    --caution-border: #d9a64a;
+    --alert: #ac2435;
+    --alert-bg: #ffe4e7;
+    --alert-surface: #fff5f5;
+}
+
+:root[data-theme="dark"] {
+    color-scheme: dark;
+
+    --bg: #101823;
+    --bg-sidebar: #151e2b;
+    --surface: #192331;
+    --surface-hover: #253348;
+    --border: #39495b;
+    --border-strong: #53647a;
+
+    --text: #edf2fa;
+    --text-soft: #cbd5e1;
+    --text-muted: #a8b5c7;
+
+    --accent: #99b7ff;
+    --accent-text: #101823;
+
+    --m3gan-bg: #1c2b43;
+    --m3gan-border: #394f78;
+    --m3gan-text: #b9ceff;
+
+    --safe: #7ee0b5;
+    --safe-bg: #143326;
+    --caution: #ffc857;
+    --caution-bg: #3a2e12;
+    --caution-border: #8b6828;
+    --alert: #ff8491;
+    --alert-bg: #3d1418;
+    --alert-surface: #271a20;
+}
+
+.avatar {
+    background: var(--surface-hover);
+    color: var(--accent);
+}
+
+.list-item,
+.input {
+    background: var(--surface);
+}
+
+.btn-danger {
+    color: var(--alert);
+    border-color: var(--alert);
+}
+
+.progress {
+    background: var(--surface-hover);
+}
+
+/* ---------- Atlas dashboard ---------- */
+
+.atlas-dashboard {
+    width: 100%;
+    max-width: 1360px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+}
+
+.atlas-title {
+    font-size: clamp(30px, 3.5vw, 48px);
+    letter-spacing: -1.5px;
+}
+
+.atlas-hero {
+    display: grid;
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.6fr);
+    gap: 20px;
+}
+
+.atlas-details {
+    padding: 28px;
+    gap: 16px;
+    min-width: 0;
+}
+
+.atlas-name {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.atlas-name h2 {
+    font-size: clamp(38px, 4vw, 58px);
+    letter-spacing: -2px;
+    margin: 0;
+}
+
+.atlas-location {
+    font-size: 24px;
+    margin: 0;
+    color: var(--text-soft);
+}
+
+.atlas-route {
+    display: flex;
+    justify-content: space-between;
+    position: relative;
+    margin: 16px 0;
+    gap: 12px;
+}
+
+.atlas-route::before {
+    content: "";
+    position: absolute;
+    top: 7px;
+    left: 7px;
+    right: 7px;
+    height: 3px;
+    background: var(--accent);
+}
+
+.atlas-route span {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+    font-size: 14px;
+}
+
+.atlas-route span:last-child {
+    align-items: flex-end;
+}
+
+.atlas-route span::before {
+    content: "";
+    position: relative;
+    width: 16px;
+    height: 16px;
+    border: 3px solid var(--accent);
+    background: var(--surface);
+    border-radius: 50%;
+}
+
+.atlas-event-summary {
+    font-size: 17px;
+    font-weight: 600;
+    margin-top: auto;
+    margin-bottom: 0;
+}
+
+.atlas-details > .btn {
+    width: 100%;
+}
+
+.atlas-map-panel {
+    padding: 16px;
+    min-width: 0;
+}
+
+.atlas-map {
+    height: 340px;
+    border: 1px solid var(--border);
+    background: var(--surface-hover);
+    isolation: isolate;
+}
+
+.atlas-lower {
+    display: grid;
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+    gap: 20px;
+}
+
+.atlas-member {
+    flex-wrap: wrap;
+}
+
+.atlas-member .list-main {
+    min-width: 80px;
+    overflow-wrap: anywhere;
+}
+
+.atlas-event {
+    display: flex;
+    align-items: baseline;
+    gap: 14px;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 14px;
+}
+
+.atlas-event:last-child {
+    border-bottom: 0;
+}
+
+.atlas-event strong {
+    color: var(--accent);
+}
+
+@media (max-width: 760px) {
+    .atlas-dashboard {
+        gap: 14px;
+    }
+
+    .atlas-title {
+        font-size: 28px;
+        letter-spacing: -1px;
+    }
+
+    .atlas-hero,
+    .atlas-lower {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 12px;
+    }
+
+    .atlas-details {
+        padding: 16px;
+        gap: 10px;
+    }
+
+    .atlas-name h2 {
+        font-size: 36px;
+    }
+
+    .atlas-location {
+        font-size: 19px;
+    }
+
+    .atlas-route {
+        margin: 10px 0;
+    }
+
+    .atlas-map-panel {
+        padding: 12px;
+    }
+
+    .atlas-map {
+        height: 220px;
+    }
+}
+
+/* Integrated route symbol */
+
+.brand-route {
+    display: inline-block;
+    width: 0.76em;
+    height: 1.05em;
+    vertical-align: -0.12em;
+    color: var(--accent);
+}
+
+.brand-name {
+    white-space: nowrap;
+}
+
+/* ---------- M3GAN wordmark ---------- */
+
+.brand-wordmark {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    font-family: var(--font-body);
+}
+
+.brand-word {
+    display: flex;
+    align-items: center;
+    font-size: 26px;
+    font-weight: 600;
+    line-height: 1;
+    letter-spacing: 0.015em;
+}
+
+.brand-word .brand-route {
+    display: block;
+    width: 0.70em;
+    height: 0.84em;
+    flex-shrink: 0;
+    margin: 0 2px;
+    color: var(--accent);
+}
+
+.brand-guardian {
+    font-size: 10px;
+    font-weight: 600;
     letter-spacing: 3px;
+    line-height: 1;
+    color: var(--text-soft);
 }
 
-/* The links, one under the other */
-#app > header nav {
+@media (max-width: 900px) {
+    .brand-word {
+        font-size: 23px;
+    }
+
+    .brand-guardian {
+        font-size: 9px;
+        letter-spacing: 2.5px;
+    }
+}
+
+/* ---------- Compact mobile dashboard ---------- */
+
+@media (max-width: 760px) {
+    #main-content:has(> .atlas-dashboard) {
+        padding: 12px 14px;
+    }
+
+    .atlas-dashboard {
+        gap: 12px;
+    }
+
+    .atlas-title {
+        font-size: 26px;
+    }
+
+    .atlas-details {
+        padding: 12px;
+        gap: 6px;
+    }
+
+    .atlas-details > .eyebrow {
+        display: none;
+    }
+
+    .atlas-name h2 {
+        font-size: 26px;
+        letter-spacing: -0.5px;
+    }
+
+    .atlas-location {
+        font-size: 16px;
+    }
+
+    .atlas-details .muted {
+        font-size: 12px;
+    }
+
+    .atlas-route {
+        margin: 4px 0;
+    }
+
+    .atlas-route span {
+        font-size: 12px;
+        gap: 4px;
+    }
+
+    .atlas-event-summary {
+        font-size: 14px;
+        margin: 0;
+    }
+
+    .atlas-map-panel {
+        padding: 10px;
+        gap: 8px;
+    }
+
+    .atlas-map-panel h2 {
+        font-size: 15px;
+        margin: 0;
+    }
+
+    .atlas-map {
+        height: clamp(160px, 28vh, 220px);
+    }
+
+    .atlas-map-panel .muted {
+        font-size: 11px;
+    }
+}
+
+/* ---------- Mobile family overview ---------- */
+
+@media (max-width: 760px) {
+    .atlas-dashboard .atlas-map-panel,
+    .atlas-dashboard .atlas-route {
+        display: none;
+    }
+
+    .atlas-details {
+        padding: 16px;
+        gap: 8px;
+    }
+
+    .atlas-details.status-late {
+        border-left: 4px solid var(--caution);
+    }
+
+    .atlas-details.status-safe {
+        border-left: 4px solid var(--safe);
+    }
+
+    .atlas-details.status-alert {
+        border-left: 4px solid var(--alert);
+    }
+
+    .atlas-name h2 {
+        font-size: 24px;
+    }
+
+    .atlas-details .status-badge {
+        font-size: 12px;
+    }
+
+    .atlas-event-summary {
+        background: var(--status-bg);
+        color: var(--status);
+        padding: 10px 12px;
+        border-radius: var(--radius-sm);
+        font-size: 14px;
+    }
+
+    .atlas-lower > .panel {
+        padding: 14px;
+    }
+
+    .atlas-member {
+        padding: 10px;
+        gap: 8px;
+    }
+
+    .atlas-member .btn {
+        font-size: 12px;
+        padding: 0 12px;
+    }
+}
+
+/* ---------- Navigation shortcuts ---------- */
+
+a.brand {
+    color: var(--text);
+    text-decoration: none;
+    cursor: pointer;
+}
+
+a.brand:hover {
+    opacity: 0.85;
+}
+
+a.brand:focus-visible,
+.back-button:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 4px;
+}
+
+.back-button {
+    align-self: flex-start;
+    width: auto;
+    min-height: 44px;
+    padding: 0 8px;
+    color: var(--accent);
+    font-size: 14px;
+    font-weight: 600;
+}
+
+
+/* ---------- Child location ---------- */
+
+.child-location-page {
+    width: 100%;
+    max-width: 1360px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+.location-heading {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+}
+
+.location-back {
+    width: 44px;
+    height: 44px;
+    flex-shrink: 0;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--surface);
+    color: var(--accent);
+    font-size: 22px;
+    cursor: pointer;
+}
+
+.location-identity {
+    min-width: 0;
+}
+
+.location-name {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.location-name h1 {
+    font-size: 32px;
+}
+
+.location-description {
+    margin: 4px 0;
+    font-size: 16px;
+    color: var(--text-soft);
+}
+
+.location-content {
+    display: grid;
+    grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
+    gap: 20px;
+    align-items: start;
+}
+
+.location-map-panel,
+.location-timeline {
+    min-width: 0;
+}
+
+.location-map-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.location-move {
+    color: var(--accent);
+    font-size: 12px;
+    padding: 0 12px;
+}
+
+.location-move:disabled {
+    opacity: 0.5;
+    cursor: default;
+}
+
+.child-location-map {
+    height: 400px;
+    isolation: isolate;
+    background: var(--surface-hover);
+}
+
+.child-location-map.map-locked {
+    touch-action: pan-y;
+}
+
+.location-map-hint {
+    font-size: 12px;
+}
+
+.location-event {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 14px;
+}
+
+.location-event:last-child {
+    border-bottom: 0;
+}
+
+.location-event-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    background: var(--status, var(--accent));
+}
+
+.location-event-time {
+    color: var(--text-muted);
+    flex-shrink: 0;
+}
+
+.location-event.status-alert {
+    padding: 10px;
+    border-radius: var(--radius-sm);
+    box-shadow: none;
+    animation: none;
+}
+
+/* Compact mobile location */
+
+@media (max-width: 760px) {
+    #main-content:has(> .child-location-page) {
+        padding: 12px;
+    }
+
+    .child-location-page {
+        gap: 12px;
+    }
+
+    .location-heading {
+        gap: 10px;
+    }
+
+    .location-name h1 {
+        font-size: 24px;
+    }
+
+    .location-description {
+        font-size: 14px;
+        margin: 2px 0;
+    }
+
+    .location-identity .muted {
+        font-size: 12px;
+    }
+
+    .location-content {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 12px;
+    }
+
+    .location-map-panel,
+    .location-timeline {
+        padding: 12px;
+        gap: 6px;
+    }
+
+    .location-map-toolbar h2,
+    .location-timeline h2 {
+        font-size: 16px;
+        margin: 0;
+    }
+
+    .child-location-map {
+        height: clamp(180px, 34vh, 260px);
+    }
+
+    .location-map-hint {
+        font-size: 11px;
+    }
+
+    .location-event {
+        padding: 8px 0;
+        font-size: 13px;
+    }
+}
+
+/* ---------- Custom geometric lettering ---------- */
+
+.brand-lettering {
+    display: block;
+    width: 128px;
+    height: auto;
+    color: var(--text);
+}
+
+.brand-wordmark {
+    gap: 5px;
+}
+
+.brand-wordmark .brand-guardian {
+    font-size: 9px;
+    letter-spacing: 4px;
+    font-weight: 500;
+}
+
+@media (max-width: 900px) {
+    .brand-lettering {
+        width: 112px;
+    }
+
+    .brand-wordmark .brand-guardian {
+        font-size: 8px;
+        letter-spacing: 3px;
+    }
+}
+
+/* ---------- Flow brand identity ---------- */
+
+.flow-wordmark {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+}
+
+.flow-name {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    font-family: var(--font-heading);
+    font-size: 30px;
+    font-weight: 700;
+    font-style: italic;
+    letter-spacing: 0.025em;
+    line-height: 1;
+    color: var(--text);
+}
+
+.flow-route {
+    display: block;
+    width: 0.95em;
+    height: 1.1em;
+    flex-shrink: 0;
+    color: var(--accent);
+}
+
+.flow-guardian {
+    font-family: var(--font-body);
+    font-size: 9px;
+    font-weight: 600;
+    letter-spacing: 4px;
+    line-height: 1;
+    color: var(--text-soft);
+}
+
+@media (max-width: 900px) {
+    .flow-name {
+        font-size: 25px;
+    }
+
+    .flow-guardian {
+        font-size: 8px;
+        letter-spacing: 3px;
+    }
+}
+
+/* ---------- Bold brand identity ---------- */
+
+.bold-wordmark {
+    display: block;
+    width: 140px;
+    height: auto;
+    color: var(--text);
+    flex-shrink: 0;
+}
+
+@media (max-width: 900px) {
+    .bold-wordmark {
+        width: 112px;
+    }
+}
+
+/* ---------- Settings ---------- */
+
+.settings-page {
+    width: 100%;
+    max-width: 760px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+}
+
+.settings-page h1 {
+    font-size: 32px;
+    margin: 6px 0;
+}
+
+.settings-panel {
+    gap: 16px;
+}
+
+.theme-options {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 0;
+    border: 0;
+    min-width: 0;
+}
+
+.theme-options legend {
+    margin-bottom: 12px;
+}
+
+.theme-option {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 16px;
+    min-height: 76px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--surface);
+    cursor: pointer;
+}
+
+.theme-option:has(input:checked) {
+    border-color: var(--accent);
+    background: var(--surface-hover);
+}
+
+.theme-icon {
+    width: 32px;
+    text-align: center;
+    font-size: 26px;
+    color: var(--accent);
+}
+
+.theme-option-text {
+    flex: 1;
     display: flex;
     flex-direction: column;
     gap: 4px;
 }
 
-#app > header nav a {
-    padding: 12px 14px;
-    border-radius: var(--radius);
-    color: var(--text-soft);
+.theme-option-text small {
+    color: var(--text-soft, var(--muted));
+    font-size: 13px;
 }
 
-#app > header nav a:hover {
-    background: var(--surface-hover);
-    color: var(--text);
+.theme-option input {
+    width: 18px;
+    height: 18px;
+    accent-color: var(--accent);
 }
 
-/* The current page (the router adds class="active") */
-#app > header nav a.active {
-    background: var(--surface-hover);
-    color: var(--text);
-    font-weight: 600;
+.settings-note {
+    font-size: 12px;
 }
 
-/* Small screens (phone): menu goes back on top, links in a row */
-@media (max-width: 800px) {
-    #app {
-        flex-direction: column;
+@media (max-width: 760px) {
+    .settings-page {
+        gap: 16px;
     }
-    #app > header {
-        width: auto;
-        border-right: none;
-        border-bottom: 1px solid var(--border);
+
+    .settings-page h1 {
+        font-size: 26px;
     }
-    #app > header nav {
-        flex-direction: row;
-        flex-wrap: wrap;
+
+    .theme-option {
+        padding: 12px;
+        min-height: 68px;
     }
 }

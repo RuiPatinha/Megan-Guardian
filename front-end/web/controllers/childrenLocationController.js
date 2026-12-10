@@ -4,25 +4,34 @@ import router from "../router.js";
 import zonesService from "../services/zonesServices.js";
 
 export async function init() {
+    const currentPath = location.pathname;
+
     try {
         const childId = router.getParams().id;
         const child = await childrenService.getChild(childId);
-    
 
-        const events = child ? await childrenService.getChildEvents(childId) : [];
-        const zones = child ? await zonesService.getZones() : [];
+        const events = child
+            ? await childrenService.getChildEvents(childId)
+            : [];
+
+        const zones = child
+            ? await zonesService.getZones()
+            : [];
+
+        if (location.pathname !== currentPath) return;
 
         render(child, events, zones, {
-            onBack: handleBack,
+            onBack: router.goBackFromChild
         });
+
     } catch (error) {
+        if (location.pathname !== currentPath) return;
+
         const main = document.getElementById("main-content");
-        main.textContent = "M3GAN cannot reach the server. Try again later.";
+
+        main.textContent =
+            "M3GAN cannot reach the server. Try again later.";
+
         console.error(error);
     }
-
 }
-
-function handleBack() {
-        router.navigateTo("/children");
-    }

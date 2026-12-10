@@ -23,6 +23,10 @@ export default {
         path: "/profile",
         controller: "profileController"
     },
+    settings: {
+        path: "/settings",
+        controller: "settingsController",
+    },
     childrenLocation: {
         path: "/children/:id",
         controller: "childrenLocationController",

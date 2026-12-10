@@ -1,145 +1,220 @@
 import { clearMain, statusInfo } from "../components/helpers.js";
+import { createMap } from "../components/map.js";
 
-// Dashboard: one small square per child.
-//
-// render(children, handlers)
-//   children – [{ id, name, location, status, updatedAt }]
-//   handlers – { onViewMap(child), onTrips(child) }   (given by the controller)
-
-export default function render(children = [], handlers = {}) {
-    const main = clearMain();
-
-    // ---------- Date + greeting ----------
-    const header = document.createElement("div");
-    header.className = "page-header";
-
-    const date = document.createElement("p");
-    date.className = "eyebrow";
-    date.textContent = new Date().toLocaleDateString("en-GB", {
-        weekday: "long",
-        day: "numeric",
-        month: "long",
-    });
-
-    const title = document.createElement("h1");
-    title.textContent = "Good afternoon";
-
-    header.appendChild(date);
-    header.appendChild(title);
-
-    // ---------- M3GAN message (changes if a child is LATE or in ALERT) ----------
-    const alertChild = children.find((c) => c.status === "ALERT");
-    const lateChild = children.find((c) => c.status === "LATE");
-
-    let text = "All primary users accounted for. I am watching.";
-    if (lateChild) text = `${lateChild.name} is late. Monitoring.`;
-    if (alertChild) text = `Alert received from ${alertChild.name}. Locating now.`;
-
-    const message = document.createElement("div");
-    message.className = "m3gan-message";
-
-    const prefix = document.createElement("span");
-    prefix.className = "m3gan-prefix";
-    prefix.textContent = "M3GAN > ";
-
-    message.appendChild(prefix);
-    message.append(text); // append() with text adds it as plain text
-
-    // ---------- Grid of child squares ----------
-    const grid = document.createElement("div");
-    grid.className = "card-grid";
-
-    if (children.length === 0) {
-        const empty = document.createElement("p");
-        empty.className = "muted";
-        empty.textContent = "No children yet. Add one in the Children tab.";
-        grid.appendChild(empty);
-    }
-
-    children.forEach((child) => {
-        grid.appendChild(createChildCard(child, handlers));
-    });
-
-    main.appendChild(header);
-    main.appendChild(message);
-    main.appendChild(grid);
+function element(tag, className = "", text = "") {
+    const node = document.createElement(tag);
+    node.className = className;
+    node.textContent = text;
+    return node;
 }
 
-// One child square. Its colours come from the status class.
-function createChildCard(child, handlers) {
+function mapButton(child, handlers) {
+    const button = element("button", "btn btn-primary", "View on map");
+    button.type = "button";
+    button.addEventListener("click", () => handlers.onViewMap?.(child));
+    return button;
+}
+
+function eventText(event) {
+    if (event.type === "ARRIVED") {
+        return `${event.late ? "Arrived late at" : "Arrived at"} ${event.zone}`;
+    }
+
+    if (event.type === "LEFT") return `Left ${event.zone}`;
+    if (event.type === "ALERT") return "Alert received";
+
+    return event.type;
+}
+
+function hasPosition(point) {
+    return Number.isFinite(point?.lat) && Number.isFinite(point?.lng);
+}
+
+export default function render(children = [], handlers = {}, data = {}) {
+    const main = clearMain();
+
+    const page = element("div", "atlas-dashboard");
+    main.append(page);
+
+    page.append(element("h1", "atlas-title", "Family overview"));
+
+    const child = data.priority;
+
+    if (!child) {
+        page.append(element(
+            "p",
+            "muted",
+            "No children yet. Add one in Children."
+        ));
+        return;
+    }
+
     const status = statusInfo(child.status);
 
-    const card = document.createElement("article");
-    card.className = `card child-card ${status.className}`;
+    const hero = element("section", "atlas-hero");
 
-    // Top row: avatar, name, badge
-    const top = document.createElement("div");
-    top.className = "card-top";
+    const details = element(
+        "article",
+        `panel atlas-details ${status.className}`
+    );
 
-    const avatar = document.createElement("div");
-    avatar.className = "avatar";
-    avatar.textContent = child.name.charAt(0).toUpperCase();
+    const name = element("div", "atlas-name");
 
-    const name = document.createElement("h3");
-    name.className = "child-name";
-    name.textContent = child.name;
+    name.append(
+        element("h2", "", child.name),
+        element("span", "status-badge", status.label)
+    );
 
-    const badge = document.createElement("span");
-    badge.className = "status-badge";
-    badge.textContent = status.label;
+    const stops = (child.location ?? "Unknown")
+        .split("→")
+        .map(stop => stop.trim());
 
-    top.appendChild(avatar);
-    top.appendChild(name);
-    top.appendChild(badge);
+    details.append(
+        element("p", "eyebrow", "Priority overview"),
+        name,
+        element("p", "atlas-location", stops.join(" to ")),
+        element("p", "muted", `Last update ${child.updatedAt ?? "—"}`)
+    );
 
-    // Current location
-    const locationLabel = document.createElement("p");
-    locationLabel.className = "label";
-    locationLabel.textContent = "Current location";
+    if (stops.length === 2) {
+        const route = element("div", "atlas-route");
 
-    const location = document.createElement("p");
-    location.className = "value";
+        route.append(
+            element("span", "", stops[0]),
+            element("span", "", stops[1])
+        );
 
-    const dot = document.createElement("span");
-    dot.className = "status-dot";
+        details.append(route);
+    }
 
-    location.appendChild(dot);
-    location.append(child.location ?? "Unknown");
+    if (data.events?.length) {
+        details.append(element(
+            "p",
+            "atlas-event-summary",
+            eventText(data.events[0])
+        ));
+    }
 
-    // Last update
-    const updateLabel = document.createElement("p");
-    updateLabel.className = "label";
-    updateLabel.textContent = "Last update";
+    details.append(mapButton(child, handlers));
 
-    const update = document.createElement("p");
-    update.className = "value-small";
-    update.textContent = child.updatedAt ?? "—";
+    const mapPanel = element("section", "panel atlas-map-panel");
+    const mapBox = element("div", "map atlas-map");
 
-    // Buttons
-    const actions = document.createElement("div");
-    actions.className = "card-actions";
+    mapPanel.append(
+        element("h2", "", "Last known location"),
+        mapBox,
+        element("p", "muted", "Simulated location · not live GPS")
+    );
 
-    const mapButton = document.createElement("button");
-    mapButton.type = "button";
-    mapButton.className = "btn btn-primary";
-    mapButton.textContent = "View on map";
-    mapButton.addEventListener("click", () => handlers.onViewMap?.(child));
+    hero.append(details, mapPanel);
+    page.append(hero);
 
-    const tripsButton = document.createElement("button");
-    tripsButton.type = "button";
-    tripsButton.className = "btn";
-    tripsButton.textContent = "Trips";
-    tripsButton.addEventListener("click", () => handlers.onTrips?.(child));
+    const lower = element("div", "atlas-lower");
 
-    actions.appendChild(mapButton);
-    actions.appendChild(tripsButton);
+    const family = element("section", "panel");
+    family.append(element("h2", "", "Other family members"));
 
-    card.appendChild(top);
-    card.appendChild(locationLabel);
-    card.appendChild(location);
-    card.appendChild(updateLabel);
-    card.appendChild(update);
-    card.appendChild(actions);
+    const others = children.filter(item => item.id !== child.id);
 
-    return card;
+    for (const other of others) {
+        const info = statusInfo(other.status);
+
+        const row = element(
+            "div",
+            `list-item atlas-member ${info.className}`
+        );
+
+        const identity = element("div", "list-main");
+
+        identity.append(
+            element("strong", "", other.name),
+            element("span", "list-sub", other.location ?? "Unknown")
+        );
+
+        row.append(
+            identity,
+            element("span", "status-badge", info.label),
+            mapButton(other, handlers)
+        );
+
+        family.append(row);
+    }
+
+    if (!others.length) {
+        family.append(element("p", "muted", "No other children."));
+    }
+
+    const history = element("section", "panel");
+
+    history.append(element(
+        "h2",
+        "",
+        `Today's activity — ${child.name}`
+    ));
+
+    for (const event of data.events ?? []) {
+        const row = element("div", "atlas-event");
+
+        row.append(
+            element("strong", "", event.time),
+            element("span", "", eventText(event))
+        );
+
+        history.append(row);
+    }
+
+    if (!data.events?.length) {
+        history.append(element(
+            "p",
+            "muted",
+            data.events === null
+                ? "Activity unavailable."
+                : "No events yet."
+        ));
+    }
+
+    lower.append(family, history);
+    page.append(lower);
+
+    if (!hasPosition(child)) {
+        mapBox.textContent = "No tracker position yet.";
+        return;
+    }
+
+    const places = (data.zones ?? []).filter(
+        zone => stops.includes(zone.name) && hasPosition(zone)
+    );
+
+    try {
+        const map = createMap(mapBox, {
+            zones: places,
+            markers: [child],
+            center: child
+        });
+
+        if (!map) return;
+
+        if (places.length) {
+            map.fitBounds([
+                [child.lat, child.lng],
+                ...places.map(zone => [zone.lat, zone.lng])
+            ], {
+                padding: [30, 30],
+                maxZoom: 16
+            });
+        }
+
+        const observer = new MutationObserver(() => {
+            if (page.isConnected) return;
+
+            observer.disconnect();
+            map.remove();
+        });
+
+        observer.observe(main, { childList: true });
+
+    } catch (error) {
+        mapBox.textContent = "Map unavailable.";
+        console.error(error);
+    }
 }

@@ -1,21 +1,40 @@
 import render from "../views/pages/dashboard.js";
 import childrenService from "../services/childrenService.js";
+import zonesService from "../services/zonesServices.js";
 import router from "../router.js";
 
-// / (or /dashboard) – one square per child
 export async function init() {
     try {
         const children = await childrenService.getChildren();
 
+        const priority = children.find(child => child.status === "ALERT")
+            ?? children.find(child => child.status === "LATE")
+            ?? children[0];
+
+        const [eventsResult, zonesResult] = await Promise.allSettled([
+            Promise.resolve().then(() =>
+                priority ? childrenService.getChildEvents(priority.id) : []
+            ),
+            Promise.resolve().then(() => zonesService.getZones())
+        ]);
+
+        if (location.pathname !== "/") return;
+
         render(children, {
-            // "View on map" → that child's page
-            onViewMap: (child) => router.navigateTo(`/children/${child.id}`),
-            // "Trips" → the routes page
-            onTrips: () => router.navigateTo("/routes"),
+            onViewMap: child => router.navigateTo(`/children/${child.id}`),
+            onTrips: () => router.navigateTo("/routes")
+        }, {
+            priority,
+            events: eventsResult.status === "fulfilled" ? eventsResult.value : null,
+            zones: zonesResult.status === "fulfilled" ? zonesResult.value : []
         });
+
     } catch (error) {
-        const main = document.getElementById("main-content");
-        main.textContent = "M3GAN cannot reach the server. Try again later.";
+        if (location.pathname !== "/") return;
+
+        document.getElementById("main-content").textContent =
+            "M3GAN could not load the dashboard.";
+
         console.error(error);
     }
 }
