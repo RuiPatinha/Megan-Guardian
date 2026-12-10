@@ -1,0 +1,72 @@
+package com.m3gan.guardian.services;
+
+import com.m3gan.guardian.exceptions.ChildNotFoundException;
+import com.m3gan.guardian.models.Child;
+import com.m3gan.guardian.models.Event;
+import com.m3gan.guardian.models.EventType;
+import com.m3gan.guardian.models.Zone;
+import com.m3gan.guardian.utils.GeoUtils;
+import org.springframework.stereotype.Service;
+
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
+
+@Service
+public class LocationServiceImpl implements LocationService {
+
+    private final ChildService childService;
+    private final ZoneService zoneService;
+    private final EventService eventService;
+
+    public LocationServiceImpl(ChildService childService, ZoneService zoneService, EventService eventService) {
+        this.childService = childService;
+        this.zoneService = zoneService;
+        this.eventService = eventService;
+    }
+
+    @Override
+    public Child move(Integer childId, double lat, double lng) throws ChildNotFoundException {
+        Child child = childService.get(childId);
+        // The first position only sets the starting point, it creates no events
+        boolean hasPrevious = child.getLat() != null && child.getLng() != null;
+        String location = "Unknown";
+        List<String> arrived = new ArrayList<>();
+
+        for (Zone zone : zoneService.listByChild(childId)) {
+            boolean isInside = isInside(zone, lat, lng);
+
+            if (hasPrevious && isInside != isInside(zone, child.getLat(), child.getLng())) {
+                if (isInside) {
+                    arrived.add(zone.getName());
+                } else {
+                    addEvent(childId, EventType.LEFT, zone.getName());
+                }
+            }
+            if (isInside) {
+                location = zone.getName();
+            }
+        }
+
+        // ARRIVED events are created after the LEFT ones, so the timeline reads in order
+        arrived.forEach(name -> addEvent(childId, EventType.ARRIVED, name));
+
+        child.setLat(lat);
+        child.setLng(lng);
+        child.setLocation(location);
+        child.setUpdatedAt(Instant.now());
+        return child;
+    }
+
+    private boolean isInside(Zone zone, double lat, double lng) {
+        return GeoUtils.distanceInMeters(lat, lng, zone.getLat(), zone.getLng()) <= zone.getRadius();
+    }
+
+    private void addEvent(Integer childId, EventType type, String zone) {
+        Event event = new Event();
+        event.setChildId(childId);
+        event.setType(type);
+        event.setZone(zone);
+        eventService.add(event);
+    }
+}

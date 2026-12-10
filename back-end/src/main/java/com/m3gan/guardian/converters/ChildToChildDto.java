@@ -20,7 +20,7 @@ public class ChildToChildDto {
         childDto.setUpdatedAt(child.getUpdatedAt());
 
         // placeholders: the real values need zones and geofencing
-        childDto.setLocation("Unknown");
+        childDto.setLocation(child.getLocation());
         childDto.setStatus("SAFE");
 
         return childDto;

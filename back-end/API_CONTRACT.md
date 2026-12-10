@@ -12,7 +12,7 @@ All requests and responses use JSON. All location data is simulated. Field names
 | GET | `/children/{id}` | Get one child | 200, 404 |
 | POST | `/children` | Create a child (`Location` header points to the new child) | 201, 400 |
 | PUT | `/children/{id}` | Update a child | 200, 400, 404 |
-| DELETE | `/children/{id}` | Delete a child, remove it from all zones and delete its events | 204, 404 |
+| DELETE | `/children/{id}` | Delete a child, remove it from all zones and delete its events and routes | 204, 404 |
 
 Request (POST, PUT). Only `name` and `age` are used:
 
@@ -103,12 +103,68 @@ PATCH request:
 Event:
 
 ```json
-{ "id": 7, "childId": 1, "type": "ARRIVED", "zone": "School", "time": "08:24", "read": false }
+{ "id": 7, "childId": 1, "type": "ARRIVED", "zone": "School", "time": "08:24", "read": false, "late": false }
 ```
 
 - `type` is `ARRIVED`, `LEFT` or `ALERT` (SOS creates an `ALERT`).
 - `zone` is `null` for an SOS outside any zone.
 - `time` is `HH:mm`, as the frontend shows it.
+- `late` is `true` only for an `ARRIVED` event at the end of a late trip (not implemented yet).
+
+## Routes (one child per route)
+
+Not implemented yet.
+
+| Method | Path | Description | Status |
+|---|---|---|---|
+| GET | `/routes` | List all routes | 200 |
+| GET | `/children/{id}/routes` | List the routes of a child | 200, 404 |
+| POST | `/routes` | Create a route (404 if the child or a zone does not exist) | 201, 400, 404 |
+| PUT | `/routes/{routeId}` | Update a route | 200, 400, 404 |
+| DELETE | `/routes/{routeId}` | Delete a route | 204, 404 |
+
+Request (POST, PUT). The response is the same with an `id`:
+
+```json
+{
+  "childId": 1,
+  "fromZoneId": 1,
+  "toZoneId": 2,
+  "expectedMinutes": 5,
+  "lateAfter": 5,
+  "schedule": [
+    { "days": ["MON", "TUE", "WED", "THU", "FRI"], "time": "08:00" }
+  ]
+}
+```
+
+- `schedule` lists on which days and at what time the child leaves.
+- A trip is late after `expectedMinutes + lateAfter` minutes.
+- Deleting a zone also deletes the routes that use it.
+
+## Trips
+
+Not implemented yet. Trips are not created by the client: they come from the positions (leaving the `from` zone starts a trip, arriving at the `to` zone ends it).
+
+| Method | Path | Description | Status |
+|---|---|---|---|
+| GET | `/children/{id}/trips/active` | The trip happening now (204 if there is none) | 200, 204, 404 |
+| GET | `/children/{id}/trips` | Finished trips, newest first | 200, 404 |
+
+Active trip:
+
+```json
+{ "from": "Home", "to": "School", "leftAt": "08:20", "eta": "08:25", "minutesLeft": 2, "progress": 60 }
+```
+
+Finished trip:
+
+```json
+{ "day": "Fri", "from": "School", "to": "Home", "minutes": 6, "result": "on time" }
+```
+
+- `progress` is a percentage (0 to 100).
+- `result` is `on time`, `early` or `late`.
 
 ## Validation
 
@@ -119,6 +175,11 @@ Event:
 | `lat` | -90 to 90 |
 | `lng` | -180 to 180 |
 | `radius` | Greater than 0 |
+| `expectedMinutes` | Greater than 0 |
+| `lateAfter` | 0 or more |
+| `fromZoneId`, `toZoneId` | Required and different |
+| `days` | `MON` to `SUN`, at least one |
+| `time` (schedule) | `HH:mm` |
 
 An invalid request returns `400`.
 
