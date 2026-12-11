@@ -3,7 +3,7 @@ package com.m3gan.guardian.services;
 import com.m3gan.guardian.exceptions.ChildNotFoundException;
 import com.m3gan.guardian.models.Child;
 import com.m3gan.guardian.models.Event;
-import com.m3gan.guardian.models.EventType;
+import com.m3gan.guardian.enums.EventType;
 import com.m3gan.guardian.models.Zone;
 import com.m3gan.guardian.utils.GeoUtils;
 import org.springframework.stereotype.Service;

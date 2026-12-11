@@ -21,7 +21,7 @@ public class ChildToChildDto {
 
         // placeholders: the real values need zones and geofencing
         childDto.setLocation(child.getLocation());
-        childDto.setStatus("SAFE");
+        childDto.setStatus(child.getStatus().name());
 
         return childDto;
     }

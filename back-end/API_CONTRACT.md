@@ -38,7 +38,7 @@ Response:
 }
 ```
 
-- `status` is `SAFE`, `LATE` or `ALERT`. `LATE` depends on routes and schedules (phase 2).
+- `status` is `SAFE`, `LATE` or `ALERT`. It becomes `ALERT` when an SOS is sent, and goes back to `SAFE` when all the `ALERT` events of the child are marked as read. `LATE` depends on routes and schedules (phase 2).
 - `location` is the name of the zone the child is in, or `"Unknown"`.
 - `lat`, `lng` and `updatedAt` are `null` until a position is received.
 - `updatedAt` is an ISO instant. The frontend formats it.

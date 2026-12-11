@@ -1,5 +1,7 @@
 package com.m3gan.guardian.models;
 
+import com.m3gan.guardian.enums.EventType;
+
 import java.time.Instant;
 
 public class Event {
