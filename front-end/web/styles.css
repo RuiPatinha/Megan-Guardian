@@ -1132,6 +1132,13 @@ a.brand:focus-visible,
     gap: 12px;
 }
 
+.location-heading.status-alert {
+    background: transparent;
+    border: 0;
+    box-shadow: none;
+    animation: none;
+}
+
 .location-back {
     width: 44px;
     height: 44px;
@@ -1213,7 +1220,8 @@ a.brand:focus-visible,
     display: flex;
     align-items: center;
     gap: 10px;
-    padding: 12px 0;
+    padding: 12px 8px;
+    border-left: 4px solid transparent;
     border-bottom: 1px solid var(--border);
     font-size: 14px;
 }
@@ -1235,11 +1243,10 @@ a.brand:focus-visible,
     flex-shrink: 0;
 }
 
-.location-event.status-alert {
-    padding: 10px;
-    border-radius: var(--radius-sm);
-    box-shadow: none;
-    animation: none;
+.location-event-alert {
+    --status: var(--alert);
+    border-left-color: var(--alert);
+    background: var(--alert-surface);
 }
 
 /* Compact mobile location */
@@ -1296,7 +1303,7 @@ a.brand:focus-visible,
     }
 
     .location-event {
-        padding: 8px 0;
+        padding: 8px;
         font-size: 13px;
     }
 }
@@ -2279,6 +2286,32 @@ a.brand:focus-visible,
     font-size: 14px;
 }
 
+.overview-notice-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+.overview-notice-actions .btn {
+    padding: 0 12px;
+    font-size: 12px;
+}
+
+.overview-notice-actions .btn:disabled {
+    opacity: 0.6;
+    cursor: wait;
+}
+
+.overview-notice-error {
+    color: var(--notice-color);
+    font-size: 12px;
+}
+
+.overview-notice-error:empty {
+    display: none;
+}
+
 .overview-time {
     font-size: 12px;
     color: var(--text-soft, var(--muted));
@@ -2312,6 +2345,18 @@ a.brand:focus-visible,
 .family-dashboard .status-alert,
 .family-dashboard .status-alert * {
     animation: none;
+}
+
+/* Highlight reported alerts without changing the card layout. */
+.overview-member.status-alert,
+.family-child-card.status-alert {
+    border: 1px solid var(--border);
+    box-shadow: inset 4px 0 0 var(--alert);
+    animation: none;
+}
+
+.family-child-card.status-alert {
+    background: var(--surface);
 }
 
 @media (max-width: 760px) {
@@ -2361,6 +2406,15 @@ a.brand:focus-visible,
     .overview-alerts .atlas-notice {
         padding: 8px;
         gap: 8px;
+        flex-wrap: wrap;
+    }
+
+    .overview-notice-actions {
+        flex: 1 1 100%;
+    }
+
+    .overview-notice-actions .btn {
+        flex: 1;
     }
 
     .overview-notice-text strong {

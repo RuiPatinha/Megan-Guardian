@@ -1,16 +1,32 @@
 import { children, events } from "../fakeData.js";
 import { sleep, nextId } from "./fakeServer.js";
 
+// Temporary simulated SOS information until supported by the REST API.
+function withReportedSOS(child) {
+    return {
+        ...child,
+        sosReported: events.some(event =>
+            event.childId === child.id &&
+            event.type === "ALERT"
+        )
+    };
+}
+
 // later: GET /api/children using fetch() to a real server
 async function getChildren() {
     await sleep();
-    return children;
+    return children.map(withReportedSOS);
 }
 
 // later: GET /api/children/{id}
 async function getChild(id) {
     await sleep();
-    return children.find((child) => child.id === Number(id)) ?? null;
+
+    const child = children.find(
+        child => child.id === Number(id)
+    );
+
+    return child ? withReportedSOS(child) : null;
 }
 
 // later: POST /api/children

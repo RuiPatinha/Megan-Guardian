@@ -44,6 +44,13 @@ function hasPosition(item) {
         Math.abs(item.lng) <= 180;
 }
 
+// A reported SOS takes priority over the location status.
+function getMarkerStatus(marker) {
+    return marker.sosReported === true
+        ? "ALERT"
+        : marker.status;
+}
+
 function createLabel(text) {
     const label = document.createElement("span");
     label.textContent = text;
@@ -117,11 +124,13 @@ export function createMap(
     });
 
     const markerLayers = validMarkers.map(marker => {
+        const status = getMarkerStatus(marker);
+
         const layer = L.circleMarker([marker.lat, marker.lng], {
             radius: 11,
             color: style.outline,
             weight: 3,
-            fillColor: style.statuses[marker.status] ?? "#8592a3",
+            fillColor: style.statuses[status] ?? "#8592a3",
             fillOpacity: 1
         })
             .addTo(map)
@@ -134,10 +143,26 @@ export function createMap(
             });
 
         return {
+            id: marker.id,
             layer,
-            status: marker.status
+            status
         };
     });
+
+    // Update an existing child marker without recreating the map.
+    map.updateChildStatus = function (child) {
+        const marker = markerLayers.find(
+            marker => marker.id === child.id
+        );
+
+        if (!marker) return;
+
+        marker.status = getMarkerStatus(child);
+
+        marker.layer.setStyle({
+            fillColor: style.statuses[marker.status] ?? "#8592a3"
+        });
+    };
 
     // Update the basemap without recreating the map.
     const themeObserver = new MutationObserver(() => {

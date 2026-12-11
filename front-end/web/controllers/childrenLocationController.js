@@ -1,5 +1,6 @@
 import render from "../views/pages/childrenLocation.js";
 import childrenService from "../services/childrenService.js";
+import eventsService from "../services/eventsService.js";
 import router from "../router.js";
 import zonesService from "../services/zonesServices.js";
 
@@ -21,7 +22,13 @@ export async function init() {
         if (location.pathname !== currentPath) return;
 
         render(child, events, zones, {
-            onBack: router.goBackFromChild
+            onBack: router.goBackFromChild,
+            onSimulateSOS: async () => {
+                const event = await eventsService.simulateSOS(childId);
+                const updatedChild = await childrenService.getChild(childId);
+
+                return { event, updatedChild };
+            }
         });
 
     } catch (error) {

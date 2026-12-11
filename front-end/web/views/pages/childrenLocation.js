@@ -38,9 +38,11 @@ export default function render(child, events = [], zones = [], handlers = {}) {
 
     const name = element("div", "location-name");
 
+    const statusBadge = element("span", "status-badge", status.label);
+
     name.append(
         element("h1", "", child.name),
-        element("span", "status-badge", status.label)
+        statusBadge
     );
 
     identity.append(
@@ -75,7 +77,75 @@ export default function render(child, events = [], zones = [], handlers = {}) {
 
     mapPanel.append(toolbar, mapBox, hint);
 
-    const timeline = createTimeline(events);
+    let activeMap = null;
+    const activityEvents = [...events];
+    let timeline = createTimeline(activityEvents);
+
+    if (typeof handlers.onSimulateSOS === "function") {
+        const simulateButton = element(
+            "button", "btn btn-danger", "Simulate SOS"
+        );
+
+        simulateButton.type = "button";
+
+        const demoHint = element(
+            "p", "muted", "Demo only. No real emergency request is sent."
+        );
+
+        const feedback = element("p", "muted");
+        feedback.setAttribute("role", "status");
+        feedback.hidden = true;
+
+        timeline.append(simulateButton, demoHint, feedback);
+
+        simulateButton.addEventListener("click", async () => {
+            simulateButton.disabled = true;
+            feedback.hidden = false;
+            feedback.textContent = "Creating simulated SOS...";
+
+            try {
+                const { event, updatedChild } = await handlers.onSimulateSOS();
+
+                if (!page.isConnected) return;
+
+                if (updatedChild) {
+                    const nextStatus = statusInfo(
+                        updatedChild.status, updatedChild
+                    );
+
+                    heading.className =
+                        "location-heading " + nextStatus.className;
+
+                    statusBadge.textContent = nextStatus.label;
+
+                    activeMap?.updateChildStatus(updatedChild);
+                }
+
+                activityEvents.push(event);
+
+                activityEvents.sort((a, b) =>
+                    b.time.localeCompare(a.time) || b.id - a.id
+                );
+
+                const nextTimeline = createTimeline(activityEvents);
+
+                feedback.textContent = "Simulated SOS created.";
+
+                nextTimeline.append(
+                    simulateButton, demoHint, feedback
+                );
+
+                timeline.replaceWith(nextTimeline);
+                timeline = nextTimeline;
+
+            } catch (error) {
+                feedback.textContent = "Could not create SOS. Try again.";
+                console.error(error);
+            } finally {
+                simulateButton.disabled = false;
+            }
+        });
+    }
 
     content.append(mapPanel, timeline);
     page.append(heading, content);
@@ -97,6 +167,8 @@ export default function render(child, events = [], zones = [], handlers = {}) {
             hint.textContent = "Map unavailable.";
             return;
         }
+
+        activeMap = map;
 
         // Focus on the child and relevant locations.
         const locationNames = (child.location ?? "").split("→")
@@ -200,8 +272,8 @@ function createTimeline(events) {
 function eventInfo(event) {
     if (event.type === "ALERT") {
         return {
-            className: "status-alert",
-            text: "Alert button pressed"
+            className: "location-event-alert",
+            text: "SOS received"
         };
     }
 

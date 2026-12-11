@@ -5,7 +5,15 @@ export function clearMain() {
 }
 
 // Convert the reported status into a visual state.
+// A reported SOS takes priority over the location status.
 export function statusInfo(status, child) {
+    if (child?.sosReported === true) {
+        return {
+            className: "status-alert",
+            label: "SOS reported"
+        };
+    }
+
     if (status === "ALERT") {
         return { className: "status-alert", label: "ALERT" };
     }

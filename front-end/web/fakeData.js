@@ -20,12 +20,15 @@ export const zones = [
     { id: 5, name: "Maya's house", address: "", lat: 38.72, lng: -9.14, radius: 50, childIds: [2] },
 ];
 
-// Today's events per child, newest first. type: "LEFT" | "ARRIVED" | "ALERT"
+// Today's simulated events, newest first.
+// Each event has a unique ID and follows the REST API contract.
+// Type: "LEFT" | "ARRIVED" | "ALERT"
 export const events = [
-    { childId: 1, time: "08:26", type: "ARRIVED", zone: "School", late: false },
-    { childId: 1, time: "08:00", type: "LEFT", zone: "Home" },
-    { childId: 2, time: "08:35", type: "ARRIVED", zone: "School", late: true },
-    { childId: 2, time: "08:05", type: "LEFT", zone: "Home" },
+    { id: 5, childId: 2, type: "ALERT", zone: null, time: "15:43", read: false, late: false },
+    { id: 4, childId: 2, type: "ARRIVED", zone: "School", time: "08:35", read: false, late: true },
+    { id: 3, childId: 1, type: "ARRIVED", zone: "School", time: "08:26", read: false, late: false },
+    { id: 2, childId: 2, type: "LEFT", zone: "Home", time: "08:05", read: true, late: false },
+    { id: 1, childId: 1, type: "LEFT", zone: "Home", time: "08:00", read: true, late: false },
 ];
 
 // Saved routes. schedule = on which days, at what time he leaves

@@ -1,6 +1,7 @@
 import render from "../views/pages/dashboard.js";
 import childrenService from "../services/childrenService.js";
 import zonesService from "../services/zonesServices.js";
+import eventsService from "../services/eventsService.js";
 import router from "../router.js";
 
 export async function init() {
@@ -38,7 +39,8 @@ export async function init() {
 
         render(children, {
             onViewMap: child => router.navigateTo(`/children/${child.id}`),
-            onTrips: () => router.navigateTo("/routes")
+            onTrips: () => router.navigateTo("/routes"),
+            onMarkAsRead: id => eventsService.markAsRead(id)
         }, {
             priority,
             events: priorityActivity ? priorityActivity.events : [],

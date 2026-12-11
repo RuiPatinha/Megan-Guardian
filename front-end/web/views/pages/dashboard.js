@@ -26,7 +26,7 @@ function eventText(event) {
     }
 
     if (event.type === "ALERT") {
-        return "Alert received";
+        return "SOS received";
     }
 
     return event.type;
@@ -85,15 +85,46 @@ export default function render(children = [], handlers = {}, data = {}) {
     const events = collectEvents(activity);
     const incomplete = activity.some(item => item.events === null);
 
-    const notices = events.filter(item =>
+    const getNotices = () => events.filter(item =>
         needsAttention(item.event)
     );
 
-    const history = events.filter(item =>
+    const getHistory = () => events.filter(item =>
         !needsAttention(item.event)
     );
 
-    page.append(createAlerts(notices, incomplete));
+    let alertsPanel = createAlerts(
+        getNotices(), incomplete, handlers, markAsRead
+    );
+
+    let historyPanel;
+
+    async function markAsRead(event) {
+        const updatedEvent = await handlers.onMarkAsRead(event.id);
+
+        if (updatedEvent?.read !== true) {
+            throw new Error("Event could not be marked as read");
+        }
+
+        Object.assign(event, updatedEvent);
+
+        if (!page.isConnected) return;
+
+        // Refresh activity without recreating the family map.
+        const nextAlerts = createAlerts(
+            getNotices(), incomplete, handlers, markAsRead
+        );
+
+        const nextHistory = createActivity(getHistory(), incomplete);
+
+        alertsPanel.replaceWith(nextAlerts);
+        historyPanel.replaceWith(nextHistory);
+
+        alertsPanel = nextAlerts;
+        historyPanel = nextHistory;
+    }
+
+    page.append(alertsPanel);
 
     const overview = element("div", "overview-columns");
 
@@ -124,7 +155,8 @@ export default function render(children = [], handlers = {}, data = {}) {
     overview.append(family, mapPanel);
     page.append(overview);
 
-    page.append(createActivity(history, incomplete));
+    historyPanel = createActivity(getHistory(), incomplete);
+    page.append(historyPanel);
 
     setupFamilyMap(main, page, mapBox, children, data.zones ?? []);
 }
@@ -169,7 +201,7 @@ const avatar = createChildAvatar(child, "overview-avatar");
     return row;
 }
 
-function createAlerts(items, incomplete) {
+function createAlerts(items, incomplete, handlers, onMarkAsRead) {
     const panel = element("section", "panel overview-alerts");
     const heading = element("div", "overview-panel-heading");
 
@@ -193,22 +225,62 @@ function createAlerts(items, incomplete) {
             `atlas-notice ${critical ? "notice-critical" : "notice-warning"}`
         );
 
-        const icon = element("span", "atlas-notice-icon", "!");
-        icon.setAttribute("aria-hidden", "true");
+        const avatar = createChildAvatar(child, "overview-avatar");
 
         const content = element("div", "overview-notice-text");
 
         content.append(
             element("span", "atlas-notice-level",
-                critical ? "Critical alert" : "Warning"),
+                critical ? "SOS alert" : "Warning"),
             element("strong", "",
                 `${child.name} · ${eventText(event)}`)
         );
 
+        const actions = element("div", "overview-notice-actions");
+
+        const locationButton = element("button", "btn", "View location");
+        locationButton.type = "button";
+        locationButton.addEventListener("click", () => {
+            handlers.onViewMap?.(child);
+        });
+
+        actions.append(locationButton);
+
+        if (event.id != null && typeof handlers.onMarkAsRead === "function") {
+            const readButton = element(
+                "button", "btn overview-mark-read", "Mark as read"
+            );
+
+            readButton.type = "button";
+
+            const errorMessage = element("span", "overview-notice-error");
+            errorMessage.setAttribute("role", "alert");
+            content.append(errorMessage);
+
+            readButton.addEventListener("click", async () => {
+                const buttons = panel.querySelectorAll(".overview-mark-read");
+
+                buttons.forEach(button => button.disabled = true);
+                errorMessage.textContent = "";
+
+                try {
+                    await onMarkAsRead(event);
+                } catch (error) {
+                    errorMessage.textContent = "Could not update alert. Try again.";
+                    console.error(error);
+                } finally {
+                    buttons.forEach(button => button.disabled = false);
+                }
+            });
+
+            actions.append(readButton);
+        }
+
         row.append(
-            icon,
+            avatar,
             content,
-            element("span", "overview-time", event.time ?? "")
+            element("span", "overview-time", event.time ?? ""),
+            actions
         );
 
         panel.append(row);
