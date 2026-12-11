@@ -39,7 +39,7 @@ export async function init() {
 
         render(children, {
             onViewMap: child => router.navigateTo(`/children/${child.id}`),
-            onTrips: () => router.navigateTo("/routes"),
+            onTrips: () => router.navigateTo("/calendar"),
             onMarkAsRead: id => eventsService.markAsRead(id)
         }, {
             priority,

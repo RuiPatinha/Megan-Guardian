@@ -105,7 +105,7 @@ export default function header() {
             <a href="/">Dashboard</a>
             <a href="/children">Children</a>
             <a href="/safezones">Safe Zones</a>
-            <a href="/routes">Routes</a>
+            <a href="/calendar">Calendar</a>
             <a href="/profile">Profile</a>
             <a href="/settings">Settings</a>
         </nav>

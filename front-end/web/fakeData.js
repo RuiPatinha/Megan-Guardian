@@ -34,14 +34,48 @@ export const events = [
 // Saved routes. schedule = on which days, at what time he leaves
 export const routes = [
     {
-        id: 1, fromZoneId: 1, toZoneId: 2, expectedMinutes: 5, lateAfter: 5,
-        schedule: [{ days: ["MON", "TUE", "WED", "THU", "FRI"], time: "08:00" }],
+        id: 1,
+        childId: 1,
+        fromZoneId: 1,
+        toZoneId: 2,
+        expectedMinutes: 5,
+        lateAfter: 5,
+        schedule: [
+            { days: ["MON", "TUE", "WED", "THU", "FRI"], time: "08:00" },
+        ],
     },
     {
-        id: 2, fromZoneId: 2, toZoneId: 1, expectedMinutes: 6, lateAfter: 5,
+        id: 2,
+        childId: 1,
+        fromZoneId: 2,
+        toZoneId: 1,
+        expectedMinutes: 6,
+        lateAfter: 5,
         schedule: [
             { days: ["MON", "TUE", "WED", "THU"], time: "17:00" },
             { days: ["FRI"], time: "13:00" },
+        ],
+    },
+    {
+        id: 3,
+        childId: 2,
+        fromZoneId: 1,
+        toZoneId: 2,
+        expectedMinutes: 15,
+        lateAfter: 5,
+        schedule: [
+            { days: ["MON", "TUE", "WED", "THU", "FRI"], time: "08:05" },
+        ],
+    },
+    {
+        id: 4,
+        childId: 2,
+        fromZoneId: 2,
+        toZoneId: 1,
+        expectedMinutes: 15,
+        lateAfter: 5,
+        schedule: [
+            { days: ["MON", "TUE", "WED", "THU", "FRI"], time: "16:00" },
         ],
     },
 ];

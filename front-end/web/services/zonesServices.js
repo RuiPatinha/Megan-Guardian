@@ -1,4 +1,4 @@
-import { children, zones } from "../fakeData.js";
+import { children, zones, routes } from "../fakeData.js";
 import { sleep, nextId } from "./fakeServer.js";
 
 let nextZoneId = nextId(zones);
@@ -108,6 +108,16 @@ export async function removeZone(id) {
     const index = zones.indexOf(zone);
 
     zones.splice(index, 1);
+
+    // Remove scheduled routes that use the deleted zone.
+    for (let i = routes.length - 1; i >= 0; i--) {
+        if (
+            routes[i].fromZoneId === zone.id ||
+            routes[i].toZoneId === zone.id
+        ) {
+            routes.splice(i, 1);
+        }
+    }
 
     return zones;
 }

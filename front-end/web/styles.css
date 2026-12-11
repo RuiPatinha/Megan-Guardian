@@ -3362,3 +3362,715 @@ a.brand:focus-visible,
 .safe-zone-options[hidden] {
     display: none;
 }
+
+/* Calendar page */
+
+.calendar-page {
+    width: 100%;
+    max-width: 1360px;
+    min-width: 0;
+    margin: 0 auto;
+    display: grid;
+    gap: 20px;
+}
+
+.calendar-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.calendar-toolbar h1 {
+    margin: 0 0 4px;
+    font-size: clamp(24px, 3vw, 32px);
+}
+
+.calendar-toolbar p {
+    margin: 0;
+}
+
+.calendar-filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.calendar-filter {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 44px;
+}
+
+.calendar-filter .overview-avatar {
+    width: 26px;
+    height: 26px;
+    font-size: 11px;
+}
+
+.calendar-filter[aria-pressed="true"],
+.calendar-switcher button[aria-pressed="true"] {
+    background: #315eb9;
+    border-color: #315eb9;
+    color: #fff;
+}
+
+.calendar-panel {
+    min-width: 0;
+}
+
+.calendar-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 18px;
+}
+
+.calendar-navigation,
+.calendar-switcher {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.calendar-period {
+    text-align: center;
+    font-size: 14px;
+    padding: 0 6px;
+}
+
+.calendar-nav-button {
+    font-size: 22px;
+    min-width: 36px;
+}
+
+.calendar-day-strip,
+.calendar-week-grid {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 8px;
+}
+
+.calendar-day {
+    display: grid;
+    justify-items: center;
+    gap: 5px;
+    padding: 10px 4px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--surface);
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+}
+
+.calendar-day-name {
+    font-size: 12px;
+}
+
+.calendar-day strong {
+    font-size: 21px;
+}
+
+.calendar-day-count {
+    font-size: 11px;
+    opacity: 0.8;
+}
+
+.calendar-day.is-today {
+    border-color: var(--accent);
+}
+
+.calendar-day[aria-pressed="true"] {
+    background: #315eb9;
+    border-color: #315eb9;
+    color: #fff;
+}
+
+.calendar-week-grid {
+    margin-top: 10px;
+    align-items: stretch;
+}
+
+.calendar-column {
+    display: grid;
+    align-content: start;
+    gap: 8px;
+    min-width: 0;
+    min-height: 340px;
+    padding: 6px;
+    background: var(--surface-hover);
+    border-radius: 12px;
+}
+
+.calendar-column.is-today {
+    box-shadow: inset 0 0 0 1px var(--accent);
+}
+
+.calendar-activity {
+    position: relative;
+    display: grid;
+    gap: 5px;
+    min-width: 0;
+    width: 100%;
+    padding: 9px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--calendar-child-color);
+    border-radius: 9px;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    overflow-wrap: anywhere;
+    cursor: pointer;
+}
+
+.calendar-activity[data-tone="0"] {
+    --calendar-child-color: #598ee8;
+}
+
+.calendar-activity[data-tone="1"] {
+    --calendar-child-color: #a184df;
+}
+
+.calendar-activity[data-tone="2"] {
+    --calendar-child-color: #4b9fae;
+}
+
+.calendar-activity[data-tone="3"] {
+    --calendar-child-color: #c28b56;
+}
+
+.calendar-activity:hover {
+    background: var(--surface-hover);
+}
+
+.calendar-activity:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+}
+
+.calendar-time {
+    font-size: 15px;
+    font-weight: 700;
+}
+
+.calendar-child {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    min-width: 0;
+    font-size: 12px;
+}
+
+.calendar-child .overview-avatar {
+    width: 22px;
+    height: 22px;
+    flex-shrink: 0;
+    font-size: 10px;
+}
+
+.calendar-journey {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 4px;
+    font-size: 12px;
+    font-weight: 500;
+}
+
+.calendar-origin,
+.calendar-detail-arrow {
+    display: none;
+}
+
+.calendar-direction {
+    color: var(--accent);
+}
+
+.calendar-empty {
+    padding: 12px 4px;
+    margin: 0;
+    font-size: 12px;
+    text-align: center;
+}
+
+.calendar-agenda {
+    display: none;
+    gap: 10px;
+    margin-top: 16px;
+}
+
+.calendar-agenda-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.calendar-agenda-heading h2 {
+    margin: 0;
+    font-size: 17px;
+}
+
+.calendar-agenda .calendar-activity {
+    grid-template-columns: 58px minmax(0, 1fr) 16px;
+    grid-template-areas:
+        "time child arrow"
+        "time journey arrow";
+    align-items: center;
+    gap: 5px 8px;
+    padding: 12px;
+}
+
+.calendar-agenda .calendar-time {
+    grid-area: time;
+}
+
+.calendar-agenda .calendar-child {
+    grid-area: child;
+    font-size: 13px;
+}
+
+.calendar-agenda .calendar-journey {
+    grid-area: journey;
+}
+
+.calendar-agenda .calendar-origin {
+    display: inline;
+}
+
+.calendar-agenda .calendar-detail-arrow {
+    display: block;
+    grid-area: arrow;
+    color: var(--accent);
+    font-size: 22px;
+}
+
+.calendar-page[data-view="agenda"] .calendar-week-grid {
+    display: none;
+}
+
+.calendar-page[data-view="agenda"] .calendar-agenda {
+    display: grid;
+}
+
+@media (max-width: 1000px) {
+    .calendar-week-grid,
+    .calendar-switcher {
+        display: none;
+    }
+
+    .calendar-agenda {
+        display: grid;
+    }
+}
+
+@media (max-width: 600px) {
+    .calendar-page {
+        gap: 14px;
+    }
+
+    .calendar-navigation {
+        width: 100%;
+        justify-content: space-between;
+    }
+
+    .calendar-period {
+        font-size: 12px;
+        padding: 0;
+    }
+
+    .calendar-day-strip {
+        gap: 4px;
+    }
+
+    .calendar-day {
+        padding: 8px 2px;
+        border-radius: 9px;
+    }
+
+    .calendar-day strong {
+        font-size: 17px;
+    }
+
+    .calendar-day-name {
+        font-size: 10px;
+    }
+
+    .calendar-agenda .calendar-activity {
+        padding: 12px;
+    }
+}
+
+
+/* Compact Calendar */
+
+.calendar-column {
+    min-height: 300px;
+}
+
+.calendar-detail-dialog {
+    width: min(440px, calc(100% - 24px));
+}
+
+.calendar-detail-content {
+    display: grid;
+    gap: 10px;
+    margin: 18px 0;
+}
+
+.calendar-detail-content p {
+    margin: 0;
+}
+
+.calendar-detail-child {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.calendar-detail-dialog > .btn {
+    width: 100%;
+}
+
+@media (max-width: 600px) {
+    .calendar-panel {
+        padding: 12px;
+    }
+
+    .calendar-controls {
+        margin-bottom: 12px;
+    }
+
+    .calendar-agenda {
+        gap: 8px;
+    }
+
+    .calendar-agenda .calendar-activity {
+        padding: 10px;
+    }
+}
+
+/* Schedule editor */
+
+.schedule-dialog {
+    width: min(600px, calc(100% - 24px));
+}
+
+.schedule-form,
+.schedule-fields,
+.schedule-entries {
+    display: grid;
+    gap: 14px;
+}
+
+.schedule-fields {
+    min-width: 0;
+    padding: 0;
+    margin: 12px 0 0;
+    border: 0;
+}
+
+.schedule-field {
+    display: grid;
+    gap: 7px;
+    min-width: 0;
+    font-size: 13px;
+}
+
+.schedule-field-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+}
+
+.schedule-field input,
+.schedule-field select {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    min-height: 44px;
+    padding: 10px;
+    font: inherit;
+    color: inherit;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+}
+
+.schedule-entry {
+    display: grid;
+    gap: 12px;
+    min-width: 0;
+    margin: 0;
+    padding: 14px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+}
+
+.schedule-entry legend {
+    padding: 0 5px;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.schedule-days {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 4px;
+}
+
+.schedule-day-option {
+    position: relative;
+    min-width: 0;
+    cursor: pointer;
+}
+
+.schedule-day-option input {
+    position: absolute;
+    opacity: 0;
+}
+
+.schedule-day-option span {
+    display: grid;
+    place-items: center;
+    min-height: 44px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-size: 12px;
+}
+
+.schedule-day-option input:checked + span {
+    background: #315eb9;
+    border-color: #315eb9;
+    color: #fff;
+}
+
+.schedule-day-option input:focus-visible + span {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+}
+
+.schedule-entry > .btn {
+    justify-self: end;
+}
+
+.schedule-entry > .btn:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+}
+
+.calendar-add {
+    min-height: 44px;
+}
+
+@media (max-width: 600px) {
+    .calendar-add {
+        width: 100%;
+    }
+
+    .schedule-field-grid {
+        gap: 8px;
+    }
+
+    .schedule-entry {
+        padding: 10px;
+    }
+
+    .schedule-day-option span {
+        font-size: 10px;
+    }
+}
+
+/* Schedule mobile usability */
+
+@media (max-width: 600px) {
+    .schedule-dialog[open] {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        overflow: hidden;
+        max-height: 92vh;
+        max-height: 92dvh;
+    }
+
+    .schedule-dialog > h2,
+    .schedule-dialog > p {
+        flex-shrink: 0;
+        margin: 0;
+    }
+
+    .schedule-dialog .schedule-form {
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+        flex: 1 1 auto;
+        gap: 10px;
+    }
+
+    .schedule-scroll-area {
+        flex: 1 1 auto;
+        min-height: 0;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        padding: 4px;
+    }
+
+    .schedule-fields {
+        margin-top: 0;
+    }
+
+    .schedule-dialog .safe-zone-dialog-actions {
+        flex-shrink: 0;
+        background: var(--surface);
+    }
+}
+
+/* Compact 24-hour schedule */
+
+.schedule-time-row {
+    display: grid;
+    grid-template-columns:
+        minmax(0, 1fr) auto minmax(0, 1fr) auto;
+    align-items: end;
+    gap: 8px;
+}
+
+.schedule-time-row input {
+    text-align: center;
+    font-size: 18px;
+    font-weight: 600;
+}
+
+.schedule-time-separator {
+    align-self: end;
+    display: grid;
+    place-items: center;
+    height: 44px;
+    font-size: 20px;
+    font-weight: 600;
+}
+
+.schedule-remove-time {
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    font-size: 22px;
+}
+
+.schedule-remove-time[hidden] {
+    display: none;
+}
+
+.schedule-entry {
+    gap: 10px;
+}
+
+/* Quick schedule editor */
+
+.schedule-journey-details {
+    display: grid;
+    gap: 14px;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
+.schedule-dialog [hidden] {
+    display: none;
+}
+
+.schedule-dialog.quick-edit {
+    width: min(440px, calc(100% - 24px));
+}
+
+.schedule-dialog.quick-edit .schedule-days {
+    display: none;
+}
+
+.schedule-quick-summary {
+    font-size: 15px;
+}
+
+.schedule-quick-hint {
+    margin: 0;
+    font-size: 13px;
+}
+
+.schedule-full-edit {
+    color: var(--accent);
+}
+
+.schedule-dialog.quick-edit .schedule-entry {
+    padding: 12px;
+}
+
+/* Weekly schedule disclosure */
+
+.schedule-journey-disclosure {
+    min-width: 0;
+}
+
+.schedule-journey-disclosure.is-editing {
+    border: 1px solid var(--border);
+    border-radius: 12px;
+}
+
+.schedule-journey-summary {
+    position: relative;
+    display: grid;
+    gap: 5px;
+    padding: 12px 34px 12px 12px;
+    cursor: pointer;
+    list-style: none;
+    overflow-wrap: anywhere;
+}
+
+.schedule-journey-summary::-webkit-details-marker {
+    display: none;
+}
+
+.schedule-journey-summary::after {
+    content: "▾";
+    position: absolute;
+    right: 12px;
+    top: 12px;
+    color: var(--accent);
+}
+
+.schedule-journey-disclosure[open]
+> .schedule-journey-summary::after {
+    content: "▴";
+}
+
+.schedule-journey-summary strong {
+    font-size: 14px;
+}
+
+.schedule-journey-summary .muted {
+    font-size: 12px;
+}
+
+.schedule-journey-disclosure.is-editing[open]
+> .schedule-journey-details {
+    padding: 12px;
+    border-top: 1px solid var(--border);
+}
+
+@media (max-width: 600px) {
+    .schedule-dialog .schedule-fields {
+        gap: 10px;
+    }
+
+    .schedule-dialog .schedule-entries {
+        gap: 10px;
+    }
+}

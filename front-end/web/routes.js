@@ -15,9 +15,9 @@ export default {
         path: "/safezones",
         controller: "safezonesController",
     },
-    routes: {
-        path: "/routes",
-        controller: "routesController"
+    calendar: {
+        path: "/calendar",
+        controller: "calendarController"
     },
     profile: {
         path: "/profile",

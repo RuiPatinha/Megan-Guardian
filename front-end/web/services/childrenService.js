@@ -1,4 +1,4 @@
-import { children, events } from "../fakeData.js";
+import { children, events, zones, routes } from "../fakeData.js";
 import { sleep, nextId } from "./fakeServer.js";
 
 // Temporary simulated SOS information until supported by the REST API.
@@ -81,7 +81,30 @@ async function removeChild(id) {
         child => child.id === Number(id)
     );
 
-    if (index !== -1) children.splice(index, 1);
+    if (index === -1) return;
+
+    const childId = children[index].id;
+
+    children.splice(index, 1);
+
+    // Remove references to the deleted child.
+    for (const zone of zones) {
+        zone.childIds = zone.childIds.filter(
+            id => id !== childId
+        );
+    }
+
+    for (let i = events.length - 1; i >= 0; i--) {
+        if (events[i].childId === childId) {
+            events.splice(i, 1);
+        }
+    }
+
+    for (let i = routes.length - 1; i >= 0; i--) {
+        if (routes[i].childId === childId) {
+            routes.splice(i, 1);
+        }
+    }
 }
 
 // later: GET /api/children/{id}/events
