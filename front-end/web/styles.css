@@ -2868,3 +2868,497 @@ a.brand:focus-visible,
         margin: 0;
     }
 }
+
+/* Safe Zones page */
+
+.safe-zones-page {
+    width: 100%;
+    max-width: 1360px;
+    min-width: 0;
+    box-sizing: border-box;
+    margin: 0 auto;
+    display: grid;
+    gap: 20px;
+}
+
+.safe-zones-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+}
+
+.safe-zones-heading h1 {
+    font-size: clamp(24px, 3vw, 32px);
+    margin: 0 0 4px;
+}
+
+.safe-zones-heading p {
+    margin: 0;
+}
+
+.safe-zones-layout {
+    display: grid;
+    grid-template-columns: minmax(320px, 1fr) minmax(0, 1.65fr);
+    gap: 18px;
+    align-items: start;
+}
+
+.safe-zones-list,
+.safe-zones-map-panel {
+    min-width: 0;
+}
+
+.safe-zones-panel-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 12px;
+}
+
+.safe-zones-panel-heading h2 {
+    margin: 0;
+}
+
+.safe-zones-count {
+    min-width: 26px;
+    padding: 5px 8px;
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    text-align: center;
+    font-size: 13px;
+}
+
+.safe-zones-cards {
+    display: grid;
+    gap: 8px;
+}
+
+.safe-zone-card {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--surface);
+}
+
+.safe-zone-card.is-selected {
+    border-color: #1faa7d;
+    box-shadow: inset 3px 0 0 #1faa7d;
+}
+
+.safe-zone-select {
+    width: 100%;
+    min-width: 0;
+    min-height: 72px;
+    display: grid;
+    grid-template-columns: 38px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 10px;
+    padding: 12px;
+    background: transparent;
+    border: 0;
+    border-radius: 12px;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.safe-zone-select:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: -3px;
+}
+
+.safe-zone-symbol {
+    display: grid;
+    place-items: center;
+    width: 38px;
+    height: 38px;
+    border-radius: 10px;
+    background: rgba(31, 170, 125, 0.12);
+    color: #1faa7d;
+    font-size: 25px;
+}
+
+.safe-zone-identity {
+    display: grid;
+    gap: 4px;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.safe-zone-identity strong {
+    font-size: 15px;
+}
+
+.safe-zone-identity span {
+    font-size: 12px;
+}
+
+.safe-zone-members {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 4px;
+    max-width: 108px;
+    font-size: 11px;
+}
+
+.safe-zone-member {
+    display: flex;
+    align-items: center;
+}
+
+.safe-zone-member .overview-avatar {
+    width: 28px;
+    height: 28px;
+    flex-shrink: 0;
+    font-size: 11px;
+}
+
+.safe-zones-map {
+    width: 100%;
+    height: clamp(320px, 52vh, 500px);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+}
+
+.safe-zones-map-hint {
+    margin: 12px 0 0;
+    font-size: 12px;
+}
+
+.safe-zones-switcher {
+    display: none;
+}
+
+@media (max-width: 800px) {
+    .safe-zones-page {
+        gap: 16px;
+    }
+
+    .safe-zones-layout {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .safe-zones-switcher {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 6px;
+        padding: 5px;
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        background: var(--surface);
+    }
+
+    .safe-zones-switcher button[aria-pressed="true"] {
+        background: #315eb9;
+        border-color: #315eb9;
+        color: #fff;
+    }
+
+    .safe-zones-page[data-view="list"] .safe-zones-map-panel,
+    .safe-zones-page[data-view="map"] .safe-zones-list {
+        display: none;
+    }
+
+    .safe-zone-select {
+        min-height: 68px;
+        padding: 10px;
+        gap: 8px;
+    }
+
+    .safe-zones-map {
+        height: clamp(260px, 48vh, 420px);
+    }
+}
+
+/* Safe Zone dialog */
+
+.safe-zones-add {
+    background: #315eb9;
+    border-color: #315eb9;
+    color: #fff;
+    font-weight: 600;
+    min-height: 44px;
+}
+
+.safe-zones-add:hover {
+    background: #274c99;
+    color: #fff;
+}
+
+.safe-zones-add:disabled {
+    opacity: 0.65;
+    cursor: not-allowed;
+}
+
+.safe-zone-dialog {
+    box-sizing: border-box;
+    width: min(680px, calc(100% - 24px));
+    max-height: 90vh;
+    max-height: 90dvh;
+    margin: auto;
+    padding: 24px;
+    background: var(--surface);
+    color: inherit;
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    overflow-y: auto;
+}
+
+.safe-zone-dialog:not([open]) {
+    display: none;
+}
+
+.safe-zone-dialog[open] {
+    position: fixed;
+    inset: 0;
+}
+
+.safe-zone-dialog::backdrop {
+    background: rgba(8, 15, 28, 0.65);
+}
+
+.safe-zone-dialog h2 {
+    margin: 0 0 6px;
+}
+
+.safe-zone-form,
+.safe-zone-fields {
+    display: grid;
+    gap: 12px;
+}
+
+.safe-zone-fields {
+    min-width: 0;
+    border: 0;
+    padding: 0;
+    margin: 12px 0 0;
+}
+
+.safe-zone-fields label {
+    font-size: 14px;
+}
+
+.safe-zone-fields input[type="text"] {
+    box-sizing: border-box;
+    width: 100%;
+    margin-top: 8px;
+    padding: 12px;
+    font: inherit;
+    color: inherit;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+}
+
+.safe-zone-fields p {
+    margin: 0;
+    font-size: 12px;
+}
+
+.safe-zone-editor-map {
+    width: 100%;
+    height: 240px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+}
+
+.safe-zone-radius-value {
+    float: right;
+    font-weight: 600;
+}
+
+.safe-zone-fields input[type="range"] {
+    display: block;
+    width: 100%;
+    margin: 12px 0;
+    accent-color: #315eb9;
+}
+
+.safe-zone-options {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.safe-zone-option {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 12px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    cursor: pointer;
+}
+
+.safe-zone-option input {
+    accent-color: #315eb9;
+}
+
+.safe-zone-option .overview-avatar {
+    width: 30px;
+    height: 30px;
+    font-size: 12px;
+}
+
+.safe-zone-feedback {
+    margin: 0;
+    padding: 12px;
+    border: 1px solid var(--alert);
+    border-radius: 8px;
+    color: var(--alert);
+    font-size: 13px;
+}
+
+.safe-zone-dialog-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    padding-top: 12px;
+    border-top: 1px solid var(--border);
+}
+
+@media (max-width: 800px) {
+    .safe-zones-toolbar .safe-zones-add {
+        width: 100%;
+    }
+
+    .safe-zone-dialog {
+        padding: 16px;
+    }
+
+    .safe-zone-editor-map {
+        height: 210px;
+    }
+
+    .safe-zone-dialog-actions button {
+        flex: 1;
+    }
+}
+
+/* Safe Zone management menu */
+
+.safe-zone-menu {
+    position: relative;
+    margin-right: 6px;
+}
+
+.safe-zone-menu[open] {
+    z-index: 10;
+}
+
+.safe-zone-menu-trigger {
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 44px;
+    border-radius: 8px;
+    cursor: pointer;
+    list-style: none;
+    font-size: 24px;
+}
+
+.safe-zone-menu-trigger::-webkit-details-marker {
+    display: none;
+}
+
+.safe-zone-menu-trigger:hover,
+.safe-zone-menu[open] .safe-zone-menu-trigger {
+    background: rgba(100, 116, 139, 0.12);
+}
+
+.safe-zone-menu-options {
+    position: absolute;
+    top: 100%;
+    right: 0;
+    box-sizing: border-box;
+    overflow-y: auto;
+    min-width: 168px;
+    padding: 6px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
+}
+
+.safe-zone-menu-options button {
+    display: block;
+    width: 100%;
+    padding: 10px;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    font-size: 13px;
+    text-align: left;
+    cursor: pointer;
+}
+
+.safe-zone-menu-options button:hover {
+    background: rgba(100, 116, 139, 0.12);
+}
+
+.safe-zone-menu.opens-up .safe-zone-menu-options {
+    top: auto;
+    bottom: 100%;
+}
+
+.safe-zone-menu-options button {
+    min-height: 44px;
+    font-size: 14px;
+}
+
+.safe-zone-menu-options button.safe-zone-delete {
+    color: var(--alert);
+    border-top: 1px solid var(--border);
+}
+
+/* Safe Zone map interaction */
+
+.safe-zone-editor-map {
+    isolation: isolate;
+}
+
+.safe-zone-editor-map.map-locked {
+    touch-action: pan-y;
+}
+
+/* Safe Zone association management */
+
+.safe-zone-details {
+    display: grid;
+    gap: 12px;
+    min-width: 0;
+    padding: 0;
+    margin: 0;
+    border: 0;
+}
+
+.safe-zone-details[hidden] {
+    display: none;
+}
+
+.safe-zone-dialog.associations-only {
+    width: min(440px, calc(100% - 24px));
+}
+
+.safe-zone-dialog.associations-only .safe-zone-options {
+    display: grid;
+}
+
+.safe-zone-dialog.associations-only .safe-zone-option {
+    min-height: 44px;
+}
+
+.safe-zone-options[hidden] {
+    display: none;
+}
