@@ -12,6 +12,12 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 
+/**
+ * Every time a child moves, we check their zones.
+ * If they were outside and now they're inside, they ARRIVED.
+ * If they were inside and now they're outside, they LEFT.
+ */
+
 @Service
 public class LocationServiceImpl implements LocationService {
 

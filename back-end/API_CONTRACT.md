@@ -74,7 +74,7 @@ Response (a new zone starts with an empty `childIds`):
 | Method | Path | Description | Status |
 |---|---|---|---|
 | POST | `/children/{id}/locations` | Send a new position | 201, 400, 404 |
-| POST | `/children/{id}/simulation` | Start the simulated route | 201, 404, 409 |
+| POST | `/children/{id}/simulation` | Walk the child to a zone (409 if already walking) | 201, 400, 404, 409 |
 | DELETE | `/children/{id}/simulation` | Stop the route (404 if not running) | 204, 404 |
 | POST | `/children/{id}/sos` | Create an SOS event (no body) | 201, 404 |
 
@@ -85,6 +85,14 @@ Position (request):
 ```json
 { "lat": 38.7370, "lng": -9.1425 }
 ```
+
+Simulation (request):
+
+```json
+{ "toZoneId": 1 }
+```
+
+The zone must be assigned to the child, and the child must already have a position. The walk takes about 40 seconds and creates the `LEFT` and `ARRIVED` events on the way.
 
 ## Events
 
