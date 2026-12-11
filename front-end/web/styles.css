@@ -1596,6 +1596,7 @@ a.brand:focus-visible,
 }
 
 .family-child-actions {
+    box-sizing: border-box;
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -2488,7 +2489,7 @@ a.brand:focus-visible,
     /* Desktop grid */
 
     .family-children-grid[data-layout="grid"] {
-        grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+        grid-template-columns: repeat(auto-fill, minmax(300px, 400px));
         gap: 20px;
     }
 
@@ -2502,8 +2503,8 @@ a.brand:focus-visible,
         grid-template-areas:
             "avatar name badge"
             "avatar age badge"
-            "place place place"
-            "updated updated updated"
+            "divider divider divider"
+            "place place updated"
             "details details details";
         align-items: center;
         justify-items: start;
@@ -2537,20 +2538,27 @@ a.brand:focus-visible,
     .family-children-grid[data-layout="grid"] .status-badge {
         grid-area: badge;
         justify-self: end;
+        margin-right: 48px;
+    }
+
+    .family-children-grid[data-layout="grid"] .family-child-open::before {
+        content: "";
+        grid-area: divider;
+        width: 100%;
+        border-top: 1px solid var(--border);
+        margin: 8px 0;
     }
 
     .family-children-grid[data-layout="grid"] .family-child-place {
         grid-area: place;
         width: 100%;
-        border-top: 1px solid var(--border);
-        padding-top: 18px;
-        margin-top: 12px;
-        font-size: 19px;
+        min-width: 0;
+        font-size: 18px;
         font-weight: 600;
     }
 
     .family-children-grid[data-layout="grid"] .family-child-place::before {
-        content: "Last known location";
+        content: "Last location";
         display: block;
         margin-bottom: 6px;
         font-size: 12px;
@@ -2560,7 +2568,8 @@ a.brand:focus-visible,
 
     .family-children-grid[data-layout="grid"] .family-child-updated {
         grid-area: updated;
-        margin-top: 10px;
+        align-self: start;
+        margin-top: 0;
         font-size: 15px;
     }
 
@@ -2586,8 +2595,222 @@ a.brand:focus-visible,
     }
 
     .family-children-grid[data-layout="grid"] .family-remove {
-        top: auto;
+        top: 34px;
         right: 16px;
-        bottom: 24px;
+        bottom: auto;
+    }
+}
+
+/* ---------- Child management actions ---------- */
+
+.family-children-grid .family-manage {
+    color: var(--text);
+    font-size: 26px;
+    font-weight: 600;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.family-child-actions {
+    position: fixed;
+    inset: auto;
+    margin: 0;
+    width: 190px;
+    max-width: calc(100vw - 24px);
+    padding: 6px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    color: var(--text);
+    box-shadow: 0 8px 30px #0003;
+}
+
+.family-child-actions:not(:popover-open) {
+    display: none;
+}
+
+.family-action {
+    display: block;
+    width: 100%;
+    padding: 13px;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.family-action:hover,
+.family-action:focus-visible {
+    background: #80808020;
+}
+
+.family-action-danger {
+    color: #dc4545;
+    border-top: 1px solid var(--border);
+}
+
+.family-edit-dialog {
+    box-sizing: border-box;
+    position: fixed;
+    inset: 0;
+    margin: auto;
+    width: min(460px, calc(100vw - 28px));
+    max-height: calc(100dvh - 28px);
+    overflow: auto;
+    padding: 24px;
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    color: var(--text);
+}
+
+.family-edit-dialog:not([open]) {
+    display: none;
+}
+
+.family-edit-dialog::backdrop {
+    background: #0008;
+    backdrop-filter: blur(4px);
+}
+
+.family-edit-dialog h2 {
+    margin: 0 0 20px;
+    font-size: 23px;
+}
+
+.family-edit-dialog .family-add-form {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    box-shadow: none;
+    background: transparent;
+}
+
+.family-edit-dialog .form-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+}
+
+.family-edit-dialog .family-form-actions {
+    display: flex;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 12px;
+}
+
+.family-cancel {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--text);
+}
+
+
+/* ---------- Avatar selection ---------- */
+
+.family-avatar-picker {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    margin: 8px 0;
+    padding: 0;
+    border: 0;
+}
+
+.family-avatar-picker legend {
+    margin-bottom: 12px;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.family-avatar-options {
+    display: grid;
+    grid-template-columns: repeat(3, 64px);
+    justify-content: center;
+    gap: 12px 22px;
+}
+
+.family-avatar-option {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    width: 64px;
+    height: 64px;
+    padding: 3px;
+    border: 2px solid transparent;
+    border-radius: 50%;
+    background: transparent;
+    cursor: pointer;
+}
+
+.family-avatar-preview {
+    width: 100%;
+    height: 100%;
+    flex-shrink: 0;
+}
+
+.family-avatar-option:hover {
+    background: #648cff18;
+}
+
+.family-avatar-option[aria-pressed="true"] {
+    border-color: var(--accent);
+    background: #648cff18;
+}
+
+.family-avatar-option:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
+}
+
+@media (max-width: 420px) {
+    .family-edit-dialog {
+        padding: 18px;
+    }
+
+    .family-edit-dialog h2 {
+        margin-bottom: 12px;
+    }
+
+    .family-edit-dialog .form-row {
+        gap: 10px;
+    }
+
+    .family-avatar-options {
+        grid-template-columns: repeat(3, 54px);
+        gap: 8px 18px;
+    }
+
+    .family-avatar-option {
+        width: 54px;
+        height: 54px;
+    }
+}
+
+.family-add-child .family-form-actions {
+    display: flex;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+/* ---------- Mobile child form actions ---------- */
+
+@media (max-width: 760px) {
+    .family-add-child .family-form-actions,
+    .family-edit-dialog .family-form-actions {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        width: 100%;
+        gap: 12px;
+    }
+
+    .family-form-actions .btn {
+        width: 100%;
+        min-height: 44px;
+        margin: 0;
     }
 }

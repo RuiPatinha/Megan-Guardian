@@ -1,3 +1,4 @@
+import { createChildAvatar, avatarOptions } from "../components/childAvatar.js";
 import { clearMain, statusInfo } from "../components/helpers.js";
 
 function element(tag, className = "", text = "") {
@@ -158,13 +159,8 @@ function createChildCard(child, handlers) {
     const open = element("button", "family-child-open");
     open.type = "button";
 
-    const avatar = element(
-        "span",
-        "avatar family-child-avatar",
-        child.name.charAt(0).toUpperCase()
-    );
 
-    avatar.setAttribute("aria-hidden", "true");
+const avatar = createChildAvatar(child, "family-child-avatar");
 
     const identity = element("span", "family-child-identity");
 
@@ -212,35 +208,88 @@ function createChildCard(child, handlers) {
         avatar,
         identity,
         badge,
-        element("span", "family-child-details", "View details")
+        element("span", "family-child-details", "View location")
     );
 
     open.addEventListener("click", () => handlers.onOpen?.(child));
 
-    const remove = iconButton(
-        "trash",
-        `Remove ${child.name}`,
-        "family-remove"
+    const manage = element("button", "family-remove family-manage", "⋮");
+    manage.type = "button";
+    manage.title = `Manage ${child.name}`;
+    manage.setAttribute("aria-label", `Manage ${child.name}`);
+
+    const menu = element("div", "panel family-child-actions");
+    menu.setAttribute("popover", "auto");
+    manage.popoverTargetElement = menu;
+
+    const edit = element("button", "family-action", "Edit child");
+    const remove = element(
+        "button",
+        "family-action family-action-danger",
+        "Remove child"
     );
+
+    edit.type = "button";
+    remove.type = "button";
+
+    menu.append(edit, remove);
+
+    menu.addEventListener("beforetoggle", event => {
+        if (event.newState !== "open") return;
+
+        const rect = manage.getBoundingClientRect();
+
+        const margin = 12;
+        const viewportWidth = document.documentElement.clientWidth;
+        const menuWidth = Math.min(190, viewportWidth - margin * 2);
+
+        const left = Math.max(
+            margin,
+            Math.min(
+                rect.right - menuWidth,
+                viewportWidth - menuWidth - margin
+            )
+        );
+
+        menu.style.left = left + "px";
+        menu.style.right = "auto";
+
+        if (window.innerHeight - rect.bottom > 120) {
+            menu.style.top = `${rect.bottom + 6}px`;
+            menu.style.bottom = "auto";
+        } else {
+            menu.style.top = "auto";
+            menu.style.bottom =
+                `${window.innerHeight - rect.top + 6}px`;
+        }
+    });
+
+    const dialog = createEditDialog(child, handlers);
+
+    edit.addEventListener("click", () => {
+        menu.hidePopover();
+        dialog.showModal();
+    });
 
     const errorMessage = element("p", "family-form-error");
     errorMessage.setAttribute("role", "alert");
 
     remove.addEventListener("click", async () => {
-        remove.disabled = true;
+        menu.hidePopover();
+        manage.disabled = true;
         errorMessage.textContent = "";
 
         try {
-            await handlers.onRemove?.(child);
+            await handlers.onRemove(child);
         } catch (error) {
             errorMessage.textContent = "Could not remove this child.";
             console.error(error);
         } finally {
-            remove.disabled = false;
+            manage.disabled = false;
         }
     });
 
-    card.append(open, remove, errorMessage);
+    card.append(open, manage, errorMessage, menu, dialog);
 
     return card;
 }
@@ -254,14 +303,77 @@ function createAddChildForm(handlers) {
         "+ Add child"
     );
 
+    const form = createChildForm({
+        prefix: "child",
+        submitLabel: "Add child",
+        onSave: data => handlers.onAdd(data),
+        onSuccess: () => {
+            details.open = false;
+        },
+
+        onCancel: () => {
+            details.open = false;
+        },
+        failureMessage: "Could not add this child."
+    });
+
+    details.append(summary, form);
+
+    return details;
+}
+
+function createEditDialog(child, handlers) {
+    const dialog = element("dialog", "panel family-edit-dialog");
+
+    const title = element("h2", "", "Edit child");
+    title.id = `edit-title-${child.id}`;
+
+    dialog.setAttribute("aria-labelledby", title.id);
+
+    const close = () => {
+        if (dialog.isConnected && dialog.open) {
+            dialog.close();
+        }
+    };
+
+    const form = createChildForm({
+        prefix: `edit-child-${child.id}`,
+        child,
+        submitLabel: "Save changes",
+        onSave: data => handlers.onUpdate(child, data),
+        onSuccess: close,
+        onCancel: close,
+        failureMessage: "Could not update this child."
+    });
+
+    dialog.addEventListener("cancel", event => {
+        if (form.querySelector('[type="submit"]').disabled) {
+            event.preventDefault();
+        }
+    });
+
+    dialog.append(title, form);
+
+    return dialog;
+}
+
+function createChildForm({
+    prefix,
+    child,
+    submitLabel,
+    onSave,
+    onSuccess,
+    onCancel,
+    failureMessage
+}) {
     const form = element("form", "panel family-add-form");
 
     form.innerHTML = `
         <div class="form-row">
-            <label class="field" for="child-name">
+            <label class="field" for="${prefix}-name">
                 Name
                 <input class="input"
-                       id="child-name"
+                       id="${prefix}-name"
                        type="text"
                        minlength="2"
                        maxlength="64"
@@ -269,10 +381,10 @@ function createAddChildForm(handlers) {
                        required>
             </label>
 
-            <label class="field" for="child-age">
+            <label class="field" for="${prefix}-age">
                 Age
                 <input class="input"
-                       id="child-age"
+                       id="${prefix}-age"
                        type="number"
                        min="0"
                        max="17"
@@ -281,18 +393,108 @@ function createAddChildForm(handlers) {
                        required>
             </label>
         </div>
-
-        <button type="submit" class="btn btn-primary">
-            Add child
-        </button>
-
-        <p class="family-form-error" role="alert"></p>
     `;
 
-    const nameInput = form.querySelector("#child-name");
-    const ageInput = form.querySelector("#child-age");
-    const submit = form.querySelector('button[type="submit"]');
-    const errorMessage = form.querySelector(".family-form-error");
+    const nameInput = form.querySelector('input[type="text"]');
+    const ageInput = form.querySelector('input[type="number"]');
+
+    nameInput.defaultValue = child?.name ?? "";
+    ageInput.defaultValue = child?.age ?? "";
+
+    const submit = element(
+        "button",
+        "btn btn-primary",
+        submitLabel
+    );
+
+    submit.type = "submit";
+
+    const picker = element("fieldset", "family-avatar-picker");
+    const legend = element("legend", "", "Choose an avatar (optional)");
+    const options = element("div", "family-avatar-options");
+
+    const avatarInput = document.createElement("input");
+    avatarInput.type = "hidden";
+    avatarInput.name = "avatarId";
+
+
+    const initialAvatar = avatarOptions.some(
+        option => option.id === child?.avatarId
+    ) ? child.avatarId : "initial";
+
+    const buttons = [];
+
+    function selectAvatar(id) {
+        avatarInput.value = id;
+
+        buttons.forEach(button => {
+            button.setAttribute(
+                "aria-pressed",
+                button.dataset.avatarId === id
+            );
+        });
+    }
+
+    avatarOptions.filter(option => option.id !== "initial").forEach(option => {
+        const button = element("button", "family-avatar-option");
+
+        button.type = "button";
+        button.title = option.label;
+        button.dataset.avatarId = option.id;
+        button.setAttribute("aria-label", option.label);
+
+        button.append(
+            createChildAvatar(
+                { name: "", avatarId: option.id },
+                "family-avatar-preview"
+            )
+        );
+
+        button.addEventListener("click", () => {
+            selectAvatar(
+                avatarInput.value === option.id
+                    ? "initial"
+                    : option.id
+            );
+        });
+
+        buttons.push(button);
+        options.append(button);
+    });
+
+    selectAvatar(initialAvatar);
+
+    form.addEventListener("reset", () => {
+        selectAvatar(initialAvatar);
+    });
+
+    picker.append(legend, options, avatarInput);
+    form.append(picker);
+
+    const actions = element("div", "family-form-actions");
+    actions.append(submit);
+
+    let cancel;
+
+    if (onCancel) {
+        cancel = element("button", "btn family-cancel", "Cancel");
+        cancel.type = "button";
+
+        cancel.addEventListener("click", () => {
+            form.reset();
+            nameInput.value = child?.name ?? "";
+            ageInput.value = child?.age ?? "";
+            errorMessage.textContent = "";
+            onCancel();
+        });
+
+        actions.append(cancel);
+    }
+
+    const errorMessage = element("p", "family-form-error");
+    errorMessage.setAttribute("role", "alert");
+
+    form.append(actions, errorMessage);
 
     form.addEventListener("submit", async event => {
         event.preventDefault();
@@ -315,19 +517,24 @@ function createAddChildForm(handlers) {
         }
 
         submit.disabled = true;
+        if (cancel) cancel.disabled = true;
 
         try {
-            await handlers.onAdd?.({ name, age });
+            await onSave({
+                name,
+                age,
+                avatarId: avatarInput.value
+            });
             form.reset();
-            details.open = false;
+            onSuccess();
         } catch (error) {
-            errorMessage.textContent = "Could not add this child.";
+            errorMessage.textContent = failureMessage;
             console.error(error);
         } finally {
             submit.disabled = false;
+            if (cancel) cancel.disabled = false;
         }
     });
 
-    details.append(summary, form);
-    return details;
+    return form;
 }

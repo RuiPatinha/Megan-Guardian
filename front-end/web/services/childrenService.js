@@ -7,40 +7,81 @@ async function getChildren() {
     return children;
 }
 
-// later: GET /api/children/{id} 
+// later: GET /api/children/{id}
 async function getChild(id) {
     await sleep();
     return children.find((child) => child.id === Number(id)) ?? null;
 }
 
 // later: POST /api/children
-async function addChild({ name, age }) {
+
+async function addChild({ name, age, avatarId = "initial" }) {
     await sleep();
+
     const child = {
         id: nextId(children),
         name,
         age,
-        location: "Unknown", // no tracker position yet
+        avatarId,
+        location: "Unknown",
         status: "SAFE",
         updatedAt: "—",
         lat: null,
         lng: null,
     };
+
     children.push(child);
+
+    return child;
+}
+
+// later: PUT /api/children/{id}
+async function updateChild(id, { name, age, avatarId }) {
+    await sleep();
+
+    const child = children.find(
+        child => child.id === Number(id)
+    );
+
+    if (!child) {
+        throw new Error("Child not found");
+    }
+
+    child.name = name;
+    child.age = age;
+
+    if (avatarId !== undefined) {
+        child.avatarId = avatarId;
+    }
+
     return child;
 }
 
 // later: DELETE /api/children/{id}
 async function removeChild(id) {
     await sleep();
-    const index = children.findIndex((child) => child.id === Number(id));
+
+    const index = children.findIndex(
+        child => child.id === Number(id)
+    );
+
     if (index !== -1) children.splice(index, 1);
 }
 
 // later: GET /api/children/{id}/events
 async function getChildEvents(id) {
     await sleep();
-    return events.filter((event) => event.childId === Number(id));
+
+    return events.filter(
+        event => event.childId === Number(id)
+    );
 }
 
-export default { getChildren, getChild, addChild, removeChild, getChildEvents };
+export default {
+    getChildren,
+    getChild,
+    addChild,
+    updateChild,
+    removeChild,
+    getChildEvents
+};

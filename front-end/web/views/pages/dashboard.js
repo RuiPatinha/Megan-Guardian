@@ -1,3 +1,4 @@
+import { createChildAvatar } from "../components/childAvatar.js";
 import { clearMain, statusInfo } from "../components/helpers.js";
 import { createMap } from "../components/map.js";
 
@@ -139,13 +140,8 @@ function createFamilyMember(child, handlers) {
     row.type = "button";
     row.addEventListener("click", () => handlers.onViewMap?.(child));
 
-    const avatar = element(
-        "span",
-        "avatar overview-avatar",
-        child.name.charAt(0).toUpperCase()
-    );
 
-    avatar.setAttribute("aria-hidden", "true");
+const avatar = createChildAvatar(child, "overview-avatar");
 
     const identity = element("span", "overview-identity");
 
