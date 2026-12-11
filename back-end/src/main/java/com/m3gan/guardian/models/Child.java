@@ -1,5 +1,7 @@
 package com.m3gan.guardian.models;
 
+import com.m3gan.guardian.enums.ChildStatus;
+
 import java.time.Instant;
 
 public class Child {
@@ -11,6 +13,15 @@ public class Child {
     private Double lng;
     private Instant updatedAt;
     private String location = "Unknown";
+    private ChildStatus status = ChildStatus.SAFE;
+
+    public ChildStatus getStatus() {
+        return status;
+    }
+
+    public void setStatus(ChildStatus status) {
+        this.status = status;
+    }
 
     public String getLocation() {
         return location;

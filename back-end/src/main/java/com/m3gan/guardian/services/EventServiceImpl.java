@@ -2,7 +2,7 @@ package com.m3gan.guardian.services;
 
 import com.m3gan.guardian.exceptions.EventNotFoundException;
 import com.m3gan.guardian.models.Event;
-import com.m3gan.guardian.models.EventType;
+import com.m3gan.guardian.enums.EventType;
 import org.springframework.stereotype.Service;
 
 import java.time.Instant;
@@ -30,7 +30,7 @@ public class EventServiceImpl implements EventService {
         addSample(1, EventType.LEFT, "Home", now.minus(50, ChronoUnit.MINUTES), true);
         addSample(1, EventType.ARRIVED, "School", now.minus(30, ChronoUnit.MINUTES), false);
         addSample(2, EventType.ARRIVED, "Home", now.minus(20, ChronoUnit.MINUTES), false);
-        addSample(2, EventType.ALERT, null, now.minus(5, ChronoUnit.MINUTES), false);
+        addSample(2, EventType.ALERT, null, now.minus(5, ChronoUnit.MINUTES), true);
     }
 
     @Override
