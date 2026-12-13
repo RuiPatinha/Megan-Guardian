@@ -1,4 +1,4 @@
-package com.m3gan.guardian.models;
+package com.m3gan.guardian.enums;
 
 public enum EventType {
     ARRIVED,
