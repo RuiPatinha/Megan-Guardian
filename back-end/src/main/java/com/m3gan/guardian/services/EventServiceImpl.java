@@ -70,6 +70,11 @@ public class EventServiceImpl implements EventService {
         return event;
     }
 
+    @Override
+    public void deleteByChild(Integer childId) {
+        events.values().removeIf(event -> event.getChildId().equals(childId));
+    }
+
     private void addSample(Integer childId, EventType type, String zone, Instant time, boolean read) {
         Event event = new Event();
         event.setChildId(childId);
