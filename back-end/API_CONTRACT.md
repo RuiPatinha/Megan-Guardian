@@ -14,10 +14,10 @@ All requests and responses use JSON. All location data is simulated. Field names
 | PUT | `/children/{id}` | Update a child | 200, 400, 404 |
 | DELETE | `/children/{id}` | Delete a child, remove it from all zones and delete its events and routes | 204, 404 |
 
-Request (POST, PUT). Only `name` and `age` are used:
+Request (POST, PUT). Only `name`, `age` and `avatarId` are used:
 
 ```json
-{ "name": "Ana", "age": 10 }
+{ "name": "Ana", "age": 10, "avatarId": "robot" }
 ```
 
 - POST: the `id` is assigned by the server. A request that sends an `id` is rejected with `400`.
@@ -30,6 +30,7 @@ Response:
   "id": 1,
   "name": "Ana",
   "age": 10,
+  "avatarId": "initial",
   "location": "School",
   "status": "SAFE",
   "lat": 38.7223,
@@ -38,7 +39,8 @@ Response:
 }
 ```
 
-- `status` is `SAFE`, `LATE` or `ALERT`. It becomes `ALERT` when an SOS is sent, and goes back to `SAFE` when all the `ALERT` events of the child are marked as read. `LATE` depends on routes and schedules (phase 2).
+- `status` is `SAFE`, `LATE` or `ALERT`. It becomes `ALERT` when an SOS is sent, and goes back to `SAFE` when all the `ALERT` events of the child are marked as read. It becomes `LATE` when a trip takes longer than the route allows, and goes back to `SAFE` on arrival. An `ALERT` is never replaced by `LATE`.
+- `avatarId` is optional: `initial` (default), `footballer`, `astronaut`, `robot`, `ballerina`, `princess` or `artist`. On PUT, omitting it keeps the current one.
 - `location` is the name of the zone the child is in, or `"Unknown"`.
 - `lat`, `lng` and `updatedAt` are `null` until a position is received.
 - `updatedAt` is an ISO instant. The frontend formats it.
@@ -121,8 +123,6 @@ Event:
 
 ## Routes (one child per route)
 
-Not implemented yet.
-
 | Method | Path | Description | Status |
 |---|---|---|---|
 | GET | `/routes` | List all routes | 200 |
@@ -152,7 +152,7 @@ Request (POST, PUT). The response is the same with an `id`:
 
 ## Trips
 
-Implemented without routes: `to`, `eta`, `minutesLeft`, `progress` and `result` are `null` until routes exist. Trips are not created by the client: they come from the positions (leaving the `from` zone starts a trip, arriving at the `to` zone ends it).
+Trips are not created by the client: they come from the positions (leaving a zone starts a trip, arriving at a zone ends it). A trip takes its plan from a route of the child that starts in the zone it left. Without such a route, `to`, `eta`, `minutesLeft` and `progress` are `null` in the active trip.
 
 | Method | Path | Description | Status |
 |---|---|---|---|
@@ -171,8 +171,8 @@ Finished trip:
 { "day": "Fri", "from": "School", "to": "Home", "minutes": 6, "result": "on time" }
 ```
 
-- `progress` is a percentage (0 to 100).
-- `result` is `on time`, `early` or `late`.
+- `progress` is the elapsed time as a percentage of `expectedMinutes` (0 to 100).
+- `result` is `on time`, `early` or `late`, or `null` if the trip did not end where the route says.
 
 ## Validation
 
