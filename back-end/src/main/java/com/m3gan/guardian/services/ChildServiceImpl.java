@@ -2,6 +2,7 @@ package com.m3gan.guardian.services;
 
 import com.m3gan.guardian.exceptions.ChildNotFoundException;
 import com.m3gan.guardian.models.Child;
+import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 
 import java.time.Instant;
@@ -13,7 +14,13 @@ public class ChildServiceImpl implements ChildService {
     private final Map<Integer, Child> children = new LinkedHashMap<>();
     private int nextId = 1;
 
-    public ChildServiceImpl() {
+    private final EventService eventService;
+    private final ZoneService zoneService;
+
+    // @Lazy: ZoneServiceImpl already depends on ChildService, so without it the two beans depend on each other
+    public ChildServiceImpl(EventService eventService, @Lazy ZoneService zoneService) {
+        this.eventService = eventService;
+        this.zoneService = zoneService;
         addSample("Leo", 10, 38.7223, -9.1393);
         addSample("Mia", 8, 38.7185, -9.1365);
     }
@@ -38,6 +45,10 @@ public class ChildServiceImpl implements ChildService {
     @Override
     public void delete(Integer id) throws ChildNotFoundException {
         Optional.ofNullable(children.remove(id)).orElseThrow(ChildNotFoundException::new);
+
+        // cleanup: only reached if the child existed (a 404 deletes nothing)
+        zoneService.removeChildFromAllZones(id);
+        eventService.deleteByChild(id);
     }
 
     @Override
