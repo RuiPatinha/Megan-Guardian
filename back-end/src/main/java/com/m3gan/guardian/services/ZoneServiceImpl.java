@@ -83,9 +83,7 @@ public class ZoneServiceImpl implements ZoneService {
 
     @Override
     public void removeChildFromAllZones(Integer childId) {
-        for (Zone zone : zones.values()) {
-            zone.getChildIds().remove(childId);
-        }
+        zones.values().forEach(zone -> zone.getChildIds().removeIf(id -> id.equals(childId)));
     }
 
     private void addSample(String name, double lat, double lng, double radius, Integer... childIds) {

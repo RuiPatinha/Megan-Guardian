@@ -24,5 +24,6 @@ public interface ZoneService {
 
     void removeChild(Integer zoneId, Integer childId) throws ZoneNotFoundException, ChildNotFoundException;
 
+    /** Removes a child from every zone. Used when the child is deleted, so it does not check that the child exists. */
     void removeChildFromAllZones(Integer childId);
 }
