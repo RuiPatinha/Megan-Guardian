@@ -3,6 +3,7 @@ package com.m3gan.guardian.services;
 import com.m3gan.guardian.exceptions.ChildNotFoundException;
 import com.m3gan.guardian.exceptions.ZoneNotFoundException;
 import com.m3gan.guardian.models.Zone;
+import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 
 import java.util.*;
@@ -14,9 +15,11 @@ public class ZoneServiceImpl implements ZoneService {
     private int nextId = 1;
 
     private final ChildService childService;
+    private final RouteService routeService;
 
-    public ZoneServiceImpl(ChildService childService) {
+    public ZoneServiceImpl(ChildService childService, @Lazy RouteService routeService) {
         this.childService = childService;
+        this.routeService = routeService;
 
         // same places as the frontend fake data; children 1 and 2 are the samples in ChildServiceImpl
         addSample("Home", 38.7139, -9.1334, 100, 1, 2);
@@ -65,6 +68,7 @@ public class ZoneServiceImpl implements ZoneService {
     @Override
     public void delete(Integer id) throws ZoneNotFoundException {
         Optional.ofNullable(zones.remove(id)).orElseThrow(ZoneNotFoundException::new);
+        routeService.deleteByZone(id);
     }
 
     @Override
