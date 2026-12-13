@@ -1,170 +1,300 @@
 import { clearMain, statusInfo } from "../components/helpers.js";
 import { createMap } from "../components/map.js";
 
-// Child details: /children/:id
-//
-// render(child, events, zones, handlers)
-//   child    – { id, name, age, location, status, updatedAt, lat, lng }  (null = not found)
-//   events   – [{ childId, time, type: "LEFT" | "ARRIVED" | "ALERT", zone }]  newest first
-//   zones    – [{ id, name, lat, lng, radius }]
-//   handlers – { onBack() }   (given by the controller)
+function element(tag, className = "", text = "") {
+    const node = document.createElement(tag);
+    node.className = className;
+    node.textContent = text;
+    return node;
+}
 
 export default function render(child, events = [], zones = [], handlers = {}) {
     const main = clearMain();
 
-    // ---------- Back button ----------
-    const back = document.createElement("button");
-    back.type = "button";
-    back.className = "btn link-button";
-    back.textContent = "← Back to children";
-    back.addEventListener("click", () => handlers.onBack?.());
-    main.appendChild(back);
+    const page = element("div", "child-location-page");
+    main.append(page);
 
-    // Wrong id in the URL
+    const back = element("button", "location-back", "←");
+    back.type = "button";
+    back.setAttribute("aria-label", "Back");
+    back.addEventListener("click", () => handlers.onBack?.());
+
     if (!child) {
-        const notFound = document.createElement("p");
-        notFound.className = "muted";
-        notFound.textContent = "M3GAN cannot find this child.";
-        main.appendChild(notFound);
+        page.append(
+            back,
+            element("p", "muted", "M3GAN cannot find this child.")
+        );
         return;
     }
 
-    const status = statusInfo(child.status);
+    const status = statusInfo(child.status, child);
 
-    // ---------- Header: avatar, name, badge ----------
-    const header = document.createElement("div");
-    header.className = `card-top ${status.className}`;
+    const heading = element(
+        "div",
+        `location-heading ${status.className}`
+    );
 
-    const avatar = document.createElement("div");
-    avatar.className = "avatar avatar-large";
-    avatar.textContent = child.name.charAt(0).toUpperCase();
+    const identity = element("div", "location-identity");
 
-    const title = document.createElement("h1");
-    title.textContent = child.name;
+    const name = element("div", "location-name");
 
-    const badge = document.createElement("span");
-    badge.className = "status-badge";
-    badge.textContent = status.label;
+    const statusBadge = element("span", "status-badge", status.label);
 
-    header.appendChild(avatar);
-    header.appendChild(title);
-    header.appendChild(badge);
+    name.append(
+        element("h1", "", child.name),
+        statusBadge
+    );
 
-    // ---------- Two columns: map on the left, info on the right ----------
-    const columns = document.createElement("div");
-    columns.className = "two-col-map";
+    identity.append(
+        name,
+        element("p", "location-description", child.location ?? "Unknown"),
+        element("p", "muted", `Updated at ${child.updatedAt ?? "—"}`)
+    );
 
-    const mapBox = document.createElement("div");
-    mapBox.className = "map map-tall";
+    heading.append(back, identity);
 
-    const side = document.createElement("div");
-    side.className = "column";
-    side.appendChild(createLastLocation(child));
-    side.appendChild(createTimeline(events));
+    const content = element("div", "location-content");
 
-    columns.appendChild(mapBox);
-    columns.appendChild(side);
+    const mapPanel = element("section", "panel location-map-panel");
+    const toolbar = element("div", "location-map-toolbar");
 
-    main.appendChild(header);
-    main.appendChild(columns);
+    const moveButton = element("button", "btn location-move", "Move map");
+    moveButton.type = "button";
+    moveButton.disabled = true;
 
-    // The map is drawn last: Leaflet needs the box to be on the page
-    // already, otherwise it doesn't know how big it is.
-    const hasPosition = child.lat !== null && child.lng !== null;
+    toolbar.append(
+        element("h2", "", "Location"),
+        moveButton
+    );
 
-    if (hasPosition) {
-        createMap(mapBox, {
-            zones,
-            markers: [{ lat: child.lat, lng: child.lng, name: child.name, status: child.status }],
-            center: { lat: child.lat, lng: child.lng },
+    const mapBox = element("div", "map child-location-map map-locked");
+
+    const hint = element(
+        "p",
+        "muted location-map-hint",
+        "Simulated location · map locked"
+    );
+
+    mapPanel.append(toolbar, mapBox, hint);
+
+    let activeMap = null;
+    const activityEvents = [...events];
+    let timeline = createTimeline(activityEvents);
+
+    if (typeof handlers.onSimulateSOS === "function") {
+        const simulateButton = element(
+            "button", "btn btn-danger", "Simulate SOS"
+        );
+
+        simulateButton.type = "button";
+
+        const demoHint = element(
+            "p", "muted", "Demo only. No real emergency request is sent."
+        );
+
+        const feedback = element("p", "muted");
+        feedback.setAttribute("role", "status");
+        feedback.hidden = true;
+
+        timeline.append(simulateButton, demoHint, feedback);
+
+        simulateButton.addEventListener("click", async () => {
+            simulateButton.disabled = true;
+            feedback.hidden = false;
+            feedback.textContent = "Creating simulated SOS...";
+
+            try {
+                const { event, updatedChild } = await handlers.onSimulateSOS();
+
+                if (!page.isConnected) return;
+
+                if (updatedChild) {
+                    const nextStatus = statusInfo(
+                        updatedChild.status, updatedChild
+                    );
+
+                    heading.className =
+                        "location-heading " + nextStatus.className;
+
+                    statusBadge.textContent = nextStatus.label;
+
+                    activeMap?.updateChildStatus(updatedChild);
+                }
+
+                activityEvents.push(event);
+
+                activityEvents.sort((a, b) =>
+                    b.time.localeCompare(a.time) || b.id - a.id
+                );
+
+                const nextTimeline = createTimeline(activityEvents);
+
+                feedback.textContent = "Simulated SOS created.";
+
+                nextTimeline.append(
+                    simulateButton, demoHint, feedback
+                );
+
+                timeline.replaceWith(nextTimeline);
+                timeline = nextTimeline;
+
+            } catch (error) {
+                feedback.textContent = "Could not create SOS. Try again.";
+                console.error(error);
+            } finally {
+                simulateButton.disabled = false;
+            }
         });
-    } else {
+    }
+
+    content.append(mapPanel, timeline);
+    page.append(heading, content);
+
+    if (!Number.isFinite(child.lat) || !Number.isFinite(child.lng)) {
         mapBox.textContent = "No tracker position yet.";
+        hint.textContent = "Location unavailable.";
+        return;
+    }
+
+    try {
+        const map = createMap(mapBox, {
+            zones,
+            markers: [child],
+            center: child
+        });
+
+        if (!map) {
+            hint.textContent = "Map unavailable.";
+            return;
+        }
+
+        activeMap = map;
+
+        // Focus on the child and relevant locations.
+        const locationNames = (child.location ?? "").split("→")
+            .map(name => name.trim());
+
+        const relevantZones = zones.filter(zone =>
+            locationNames.includes(zone.name) &&
+            Number.isFinite(zone.lat) &&
+            Number.isFinite(zone.lng)
+        );
+
+        const points = [child, ...relevantZones].map(point =>
+            [point.lat, point.lng]
+        );
+
+        map.fitBounds(points, {
+            paddingTopLeft: [30, 30],
+            paddingBottomRight: [65, 35],
+            maxZoom: 16,
+            animate: false
+        });
+
+        // Prevent accidental map interaction while scrolling.
+        map.scrollWheelZoom.disable();
+        map.doubleClickZoom.disable();
+        map.dragging.disable();
+        map.touchZoom.disable();
+        map.boxZoom.disable();
+
+        let unlocked = false;
+
+        moveButton.disabled = false;
+
+        moveButton.addEventListener("click", () => {
+            unlocked = !unlocked;
+
+            if (unlocked) {
+                map.dragging.enable();
+                map.touchZoom.enable();
+
+                moveButton.textContent = "Lock map";
+                hint.textContent = "Simulated location · gestures enabled";
+            } else {
+                map.dragging.disable();
+                map.touchZoom.disable();
+
+                moveButton.textContent = "Move map";
+                hint.textContent = "Simulated location · map locked";
+            }
+
+            mapBox.classList.toggle("map-locked", !unlocked);
+        });
+
+        const observer = new MutationObserver(() => {
+            if (page.isConnected) return;
+
+            observer.disconnect();
+            map.remove();
+        });
+
+        observer.observe(main, { childList: true });
+
+    } catch (error) {
+        mapBox.textContent = "Map unavailable.";
+        hint.textContent = "Location unavailable.";
+        moveButton.disabled = true;
+        console.error(error);
     }
 }
 
-// Panel with the last known location
-function createLastLocation(child) {
-    const panel = document.createElement("section");
-    panel.className = "panel";
-
-    const label = document.createElement("p");
-    label.className = "label";
-    label.textContent = "Last location";
-
-    const value = document.createElement("p");
-    value.className = "value";
-    value.textContent = child.location ?? "Unknown";
-
-    const age = document.createElement("p");
-    age.className = "muted";
-    age.textContent = `Age ${child.age} · updated ${child.updatedAt}`;
-
-    panel.appendChild(label);
-    panel.appendChild(value);
-    panel.appendChild(age);
-
-    return panel;
-}
-
-// Panel with today's events: left / arrived / alert
 function createTimeline(events) {
-    const panel = document.createElement("section");
-    panel.className = "panel";
+    const panel = element("section", "panel location-timeline");
 
-    const heading = document.createElement("h2");
-    heading.textContent = "Today";
-    panel.appendChild(heading);
+    panel.append(element("h2", "", "Today's activity"));
 
-    if (events.length === 0) {
-        const empty = document.createElement("p");
-        empty.className = "muted";
-        empty.textContent = "Nothing yet today.";
-        panel.appendChild(empty);
+    if (!events.length) {
+        panel.append(element("p", "muted", "No events yet."));
         return panel;
     }
 
-    events.forEach((event) => {
+    for (const event of events) {
         const info = eventInfo(event);
 
-        const row = document.createElement("div");
-        row.className = `list-item ${info.className}`;
+        const row = element(
+            "div",
+            `location-event ${info.className}`
+        );
 
-        const dot = document.createElement("span");
-        dot.className = "status-dot";
+        row.append(
+            element("span", "location-event-dot"),
+            element("strong", "location-event-time", event.time),
+            element("span", "", info.text)
+        );
 
-        const time = document.createElement("span");
-        time.className = "list-sub";
-        time.textContent = event.time;
-
-        const text = document.createElement("span");
-        text.className = "list-title";
-        text.textContent = info.text;
-
-        row.appendChild(dot);
-        row.appendChild(time);
-        row.appendChild(text);
-
-        panel.appendChild(row);
-    });
+        panel.append(row);
+    }
 
     return panel;
 }
 
-// Text and colour for one event
-//   LEFT                   → no colour   "Left Home"
-//   ARRIVED, late: false   → green       "Arrived at School on time"
-//   ARRIVED, late: true    → yellow      "Arrived late at School"
-//   ALERT                  → red         "Alert button pressed"
 function eventInfo(event) {
     if (event.type === "ALERT") {
-        return { className: "status-alert", text: "Alert button pressed" };
+        return {
+            className: "location-event-alert",
+            text: "SOS received"
+        };
     }
+
     if (event.type === "ARRIVED" && event.late) {
-        return { className: "status-late", text: `Arrived late at ${event.zone}` };
+        return {
+            className: "status-late",
+            text: `Arrived late at ${event.zone}`
+        };
     }
+
     if (event.type === "ARRIVED") {
-        return { className: "status-safe", text: `Arrived at ${event.zone} on time` };
+        return {
+            className: "status-safe",
+            text: `Arrived at ${event.zone}`
+        };
     }
-    return { className: "", text: `Left ${event.zone}` };
+
+    return {
+        className: "",
+        text: event.type === "LEFT"
+            ? `Left ${event.zone}`
+            : event.type
+    };
 }

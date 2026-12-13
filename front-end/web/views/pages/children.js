@@ -1,152 +1,548 @@
+import { createChildAvatar, avatarOptions } from "../components/childAvatar.js";
 import { clearMain, statusInfo } from "../components/helpers.js";
+
+function element(tag, className = "", text = "") {
+    const node = document.createElement(tag);
+    node.className = className;
+    node.textContent = text;
+    return node;
+}
+
+const ICONS = {
+    list: `<svg viewBox="0 0 24 24" fill="none"
+        stroke="currentColor" stroke-width="2"
+        stroke-linecap="round" aria-hidden="true">
+        <path d="M4 5h2 M10 5h10 M4 12h2 M10 12h10
+                 M4 19h2 M10 19h10"/>
+    </svg>`,
+
+    grid: `<svg viewBox="0 0 24 24" fill="none"
+        stroke="currentColor" stroke-width="2"
+        aria-hidden="true">
+        <rect x="3" y="3" width="7" height="7" rx="1"/>
+        <rect x="14" y="3" width="7" height="7" rx="1"/>
+        <rect x="3" y="14" width="7" height="7" rx="1"/>
+        <rect x="14" y="14" width="7" height="7" rx="1"/>
+    </svg>`,
+
+    trash: `<svg viewBox="0 0 24 24" fill="none"
+        stroke="currentColor" stroke-width="1.7"
+        stroke-linecap="round" stroke-linejoin="round"
+        aria-hidden="true">
+        <path d="M4 7h16 M9 7V4h6v3
+                 M6 7l1 14h10l1-14 M10 11v6 M14 11v6"/>
+    </svg>`
+};
+
+function iconButton(icon, label, className) {
+    const button = element("button", className);
+
+    button.type = "button";
+    button.innerHTML = ICONS[icon];
+    button.title = label;
+    button.setAttribute("aria-label", label);
+
+    return button;
+}
 
 export default function render(children = [], handlers = {}) {
     const main = clearMain();
 
-    const title = document.createElement("h1");
-    title.textContent = "Children";
+    const page = element("div", "family-children-page");
+    const toolbar = element("div", "family-children-toolbar");
+    const heading = element("div", "family-children-heading");
 
-    const columns = document.createElement("div");
-    columns.className = "two-col";
+    heading.append(
+        element("h1", "", "Children"),
+        element(
+            "p",
+            "muted",
+            `${children.length} ${children.length === 1 ? "child" : "children"}`
+        )
+    );
 
-    columns.appendChild(createChildList(children, handlers));
-    columns.appendChild(createAddChildForm(handlers));
+    const grid = element("div", "family-children-grid");
+    const controls = element("div", "family-view-controls");
 
-    main.appendChild(title);
-    main.appendChild(columns);
-}
+    controls.setAttribute("role", "group");
+    controls.setAttribute("aria-label", "Display layout");
 
-function createChildList(children, handlers) {
-    const panel = document.createElement("section");
-    panel.className = "panel";
+    const listButton = iconButton(
+        "list", "List view", "family-view-button"
+    );
 
-    const heading = document.createElement("h2");
-    heading.textContent = "My children";
-    panel.appendChild(heading);
+    const gridButton = iconButton(
+        "grid", "Grid view", "family-view-button"
+    );
 
-    if (children.length === 0) {
-        const empty = document.createElement("p");
-        empty.className = "muted";
-        empty.textContent = "No children yet. Add one with the form.";
-        panel.appendChild(empty);
+    function applyLayout(layout) {
+        grid.dataset.layout = layout;
+        listButton.setAttribute("aria-pressed", layout === "list");
+        gridButton.setAttribute("aria-pressed", layout === "grid");
     }
 
-    children.forEach((child) => {
-        const status = statusInfo(child.status);
+    let layout = window.matchMedia("(max-width: 760px)").matches
+        ? "list"
+        : "grid";
 
-        const row = document.createElement("div");
-        row.className = `list-item ${status.className}`;
+    try {
+        const saved = localStorage.getItem("m3gan-children-layout");
 
-        const avatar = document.createElement("div");
-        avatar.className = "avatar";
-        avatar.textContent = child.name.charAt(0).toUpperCase();
+        if (saved === "list" || saved === "grid") {
+            layout = saved;
+        }
+    } catch (error) {
+        console.warn(error);
+    }
 
-        // Clicking the name opens the child's page
-        const openButton = document.createElement("button");
-        openButton.type = "button";
-        openButton.className = "list-main link-button";
-        openButton.addEventListener("click", () => handlers.onOpen?.(child));
+    function selectLayout(value) {
+        applyLayout(value);
 
-        const name = document.createElement("span");
-        name.className = "list-title";
-        name.textContent = child.name;
+        try {
+            localStorage.setItem("m3gan-children-layout", value);
+        } catch (error) {
+            console.warn(error);
+        }
+    }
 
-        const details = document.createElement("span");
-        details.className = "list-sub";
-        details.textContent = `Age ${child.age} · ${child.location ?? "Unknown"}`;
+    listButton.addEventListener("click", () => selectLayout("list"));
+    gridButton.addEventListener("click", () => selectLayout("grid"));
 
-        openButton.appendChild(name);
-        openButton.appendChild(details);
+    applyLayout(layout);
 
-        const badge = document.createElement("span");
-        badge.className = "status-badge";
-        badge.textContent = status.label;
+    controls.append(listButton, gridButton);
+    const pageHeading = element("div", "location-heading");
+    const back = element("button", "location-back", "←");
 
-        const removeButton = document.createElement("button");
-        removeButton.type = "button";
-        removeButton.className = "btn btn-danger";
-        removeButton.textContent = "Remove";
-        removeButton.addEventListener("click", () => handlers.onRemove?.(child));
+    back.type = "button";
+    back.setAttribute("aria-label", "Back to Dashboard");
+    back.addEventListener("click", () => handlers.onBack?.());
 
-        row.appendChild(avatar);
-        row.appendChild(openButton);
-        row.appendChild(badge);
-        row.appendChild(removeButton);
+    pageHeading.append(back, heading);
+    toolbar.append(pageHeading, controls);
 
-        panel.appendChild(row);
+    if (children.length === 0) {
+        grid.append(
+            element("section", "panel family-empty", "No children registered yet.")
+        );
+    }
+
+
+    if (children.length) {
+        const tableHeader = element("div", "family-table-header");
+
+        tableHeader.innerHTML = `
+            <div class="family-table-columns">
+                <span></span>
+                <div class="family-table-fields">
+                    <span>Name</span>
+                    <span>Age</span>
+                    <span>Location</span>
+                    <span>Last update</span>
+                </div>
+                <span>Status</span>
+            </div>
+            <span></span>
+        `;
+
+        grid.append(tableHeader);
+    }
+
+    children.forEach(child => {
+        grid.append(createChildCard(child, handlers));
     });
 
-    return panel;
+    page.append(toolbar, createAddChildForm(handlers), grid);
+    main.append(page);
+}
+
+function createChildCard(child, handlers) {
+    const status = statusInfo(child.status, child);
+
+    const card = element(
+        "article",
+        `panel family-child-card ${status.className}`
+    );
+
+    const open = element("button", "family-child-open");
+    open.type = "button";
+
+
+const avatar = createChildAvatar(child, "family-child-avatar");
+
+    const identity = element("span", "family-child-identity");
+
+    const hasPosition =
+        Number.isFinite(child.lat) &&
+        Number.isFinite(child.lng);
+
+    identity.append(
+        element("strong", "family-child-name", child.name),
+        element("span", "family-child-age", `${child.age} yrs`),
+        element(
+            "span",
+            "family-child-place",
+            hasPosition
+                ? child.location ?? "Unknown"
+                : "No position yet"
+        )
+    );
+
+
+    let updated = child.updatedAt ?? "—";
+
+    if (typeof updated === "string" && updated.includes("T")) {
+        const date = new Date(updated);
+
+        if (!Number.isNaN(date.getTime())) {
+            updated = date.toLocaleTimeString([], {
+                hour: "2-digit",
+                minute: "2-digit",
+                hour12: false
+            });
+        }
+    }
+
+    identity.append(element(
+        "span",
+        "family-child-updated",
+        hasPosition ? updated : "—"
+    ));
+
+    const badge = element("span", "status-badge", status.label);
+
+
+    open.append(
+        avatar,
+        identity,
+        badge,
+        element("span", "family-child-details", "View location")
+    );
+
+    open.addEventListener("click", () => handlers.onOpen?.(child));
+
+    const manage = element("button", "family-remove family-manage", "⋮");
+    manage.type = "button";
+    manage.title = `Manage ${child.name}`;
+    manage.setAttribute("aria-label", `Manage ${child.name}`);
+
+    const menu = element("div", "panel family-child-actions");
+    menu.setAttribute("popover", "auto");
+    manage.popoverTargetElement = menu;
+
+    const edit = element("button", "family-action", "Edit child");
+    const remove = element(
+        "button",
+        "family-action family-action-danger",
+        "Remove child"
+    );
+
+    edit.type = "button";
+    remove.type = "button";
+
+    menu.append(edit, remove);
+
+    menu.addEventListener("beforetoggle", event => {
+        if (event.newState !== "open") return;
+
+        const rect = manage.getBoundingClientRect();
+
+        const margin = 12;
+        const viewportWidth = document.documentElement.clientWidth;
+        const menuWidth = Math.min(190, viewportWidth - margin * 2);
+
+        const left = Math.max(
+            margin,
+            Math.min(
+                rect.right - menuWidth,
+                viewportWidth - menuWidth - margin
+            )
+        );
+
+        menu.style.left = left + "px";
+        menu.style.right = "auto";
+
+        if (window.innerHeight - rect.bottom > 120) {
+            menu.style.top = `${rect.bottom + 6}px`;
+            menu.style.bottom = "auto";
+        } else {
+            menu.style.top = "auto";
+            menu.style.bottom =
+                `${window.innerHeight - rect.top + 6}px`;
+        }
+    });
+
+    const dialog = createEditDialog(child, handlers);
+
+    edit.addEventListener("click", () => {
+        menu.hidePopover();
+        dialog.showModal();
+    });
+
+    const errorMessage = element("p", "family-form-error");
+    errorMessage.setAttribute("role", "alert");
+
+    remove.addEventListener("click", async () => {
+        menu.hidePopover();
+        manage.disabled = true;
+        errorMessage.textContent = "";
+
+        try {
+            await handlers.onRemove(child);
+        } catch (error) {
+            errorMessage.textContent = "Could not remove this child.";
+            console.error(error);
+        } finally {
+            manage.disabled = false;
+        }
+    });
+
+    card.append(open, manage, errorMessage, menu, dialog);
+
+    return card;
 }
 
 function createAddChildForm(handlers) {
-    const form = document.createElement("form");
-    form.className = "panel form dashed";
+    const details = element("details", "family-add-child");
 
-    const heading = document.createElement("h2");
-    heading.textContent = "Add a child";
+    const summary = element(
+        "summary",
+        "family-add-summary",
+        "+ Add child"
+    );
 
-    const hint = document.createElement("p");
-    hint.className = "muted";
-    hint.textContent = "Just a name and age. The tracker is linked to this child.";
+    const form = createChildForm({
+        prefix: "child",
+        submitLabel: "Add child",
+        onSave: data => handlers.onAdd(data),
+        onSuccess: () => {
+            details.open = false;
+        },
 
-    const row = document.createElement("div");
-    row.className = "form-row";
+        onCancel: () => {
+            details.open = false;
+        },
+        failureMessage: "Could not add this child."
+    });
 
-    // Name field
-    const nameLabel = document.createElement("label");
-    nameLabel.className = "field";
-    nameLabel.htmlFor = "child-name";
-    nameLabel.textContent = "Name";
+    details.append(summary, form);
 
-    const nameInput = document.createElement("input");
-    nameInput.className = "input";
-    nameInput.id = "child-name";
-    nameInput.type = "text";
-    nameInput.placeholder = "e.g. Banana";
-    nameInput.required = true;
+    return details;
+}
 
-    nameLabel.appendChild(nameInput);
+function createEditDialog(child, handlers) {
+    const dialog = element("dialog", "panel family-edit-dialog");
 
-    // Age field
-    const ageLabel = document.createElement("label");
-    ageLabel.className = "field";
-    ageLabel.htmlFor = "child-age";
-    ageLabel.textContent = "Age";
+    const title = element("h2", "", "Edit child");
+    title.id = `edit-title-${child.id}`;
 
-    const ageInput = document.createElement("input");
-    ageInput.className = "input";
-    ageInput.id = "child-age";
-    ageInput.type = "number";
-    ageInput.min = "1";
-    ageInput.max = "20";
-    ageInput.placeholder = "e.g. 10";
-    ageInput.required = true;
+    dialog.setAttribute("aria-labelledby", title.id);
 
-    ageLabel.appendChild(ageInput);
+    const close = () => {
+        if (dialog.isConnected && dialog.open) {
+            dialog.close();
+        }
+    };
 
-    row.appendChild(nameLabel);
-    row.appendChild(ageLabel);
+    const form = createChildForm({
+        prefix: `edit-child-${child.id}`,
+        child,
+        submitLabel: "Save changes",
+        onSave: data => handlers.onUpdate(child, data),
+        onSuccess: close,
+        onCancel: close,
+        failureMessage: "Could not update this child."
+    });
 
-    const submit = document.createElement("button");
+    dialog.addEventListener("cancel", event => {
+        if (form.querySelector('[type="submit"]').disabled) {
+            event.preventDefault();
+        }
+    });
+
+    dialog.append(title, form);
+
+    return dialog;
+}
+
+function createChildForm({
+    prefix,
+    child,
+    submitLabel,
+    onSave,
+    onSuccess,
+    onCancel,
+    failureMessage
+}) {
+    const form = element("form", "panel family-add-form");
+
+    form.innerHTML = `
+        <div class="form-row">
+            <label class="field" for="${prefix}-name">
+                Name
+                <input class="input"
+                       id="${prefix}-name"
+                       type="text"
+                       minlength="2"
+                       maxlength="64"
+                       placeholder="e.g. Alex"
+                       required>
+            </label>
+
+            <label class="field" for="${prefix}-age">
+                Age
+                <input class="input"
+                       id="${prefix}-age"
+                       type="number"
+                       min="0"
+                       max="17"
+                       step="1"
+                       placeholder="e.g. 10"
+                       required>
+            </label>
+        </div>
+    `;
+
+    const nameInput = form.querySelector('input[type="text"]');
+    const ageInput = form.querySelector('input[type="number"]');
+
+    nameInput.defaultValue = child?.name ?? "";
+    ageInput.defaultValue = child?.age ?? "";
+
+    const submit = element(
+        "button",
+        "btn btn-primary",
+        submitLabel
+    );
+
     submit.type = "submit";
-    submit.className = "btn btn-primary";
-    submit.textContent = "+ Add child";
 
-    form.appendChild(heading);
-    form.appendChild(hint);
-    form.appendChild(row);
-    form.appendChild(submit);
+    const picker = element("fieldset", "family-avatar-picker");
+    const legend = element("legend", "", "Choose an avatar (optional)");
+    const options = element("div", "family-avatar-options");
 
-    form.addEventListener("submit", (event) => {
-        event.preventDefault(); // stop the browser from reloading the page
-        handlers.onAdd?.({
-            name: nameInput.value.trim(),
-            age: Number(ageInput.value),
+    const avatarInput = document.createElement("input");
+    avatarInput.type = "hidden";
+    avatarInput.name = "avatarId";
+
+
+    const initialAvatar = avatarOptions.some(
+        option => option.id === child?.avatarId
+    ) ? child.avatarId : "initial";
+
+    const buttons = [];
+
+    function selectAvatar(id) {
+        avatarInput.value = id;
+
+        buttons.forEach(button => {
+            button.setAttribute(
+                "aria-pressed",
+                button.dataset.avatarId === id
+            );
         });
-        form.reset();
+    }
+
+    avatarOptions.filter(option => option.id !== "initial").forEach(option => {
+        const button = element("button", "family-avatar-option");
+
+        button.type = "button";
+        button.title = option.label;
+        button.dataset.avatarId = option.id;
+        button.setAttribute("aria-label", option.label);
+
+        button.append(
+            createChildAvatar(
+                { name: "", avatarId: option.id },
+                "family-avatar-preview"
+            )
+        );
+
+        button.addEventListener("click", () => {
+            selectAvatar(
+                avatarInput.value === option.id
+                    ? "initial"
+                    : option.id
+            );
+        });
+
+        buttons.push(button);
+        options.append(button);
+    });
+
+    selectAvatar(initialAvatar);
+
+    form.addEventListener("reset", () => {
+        selectAvatar(initialAvatar);
+    });
+
+    picker.append(legend, options, avatarInput);
+    form.append(picker);
+
+    const actions = element("div", "family-form-actions");
+    actions.append(submit);
+
+    let cancel;
+
+    if (onCancel) {
+        cancel = element("button", "btn family-cancel", "Cancel");
+        cancel.type = "button";
+
+        cancel.addEventListener("click", () => {
+            form.reset();
+            nameInput.value = child?.name ?? "";
+            ageInput.value = child?.age ?? "";
+            errorMessage.textContent = "";
+            onCancel();
+        });
+
+        actions.append(cancel);
+    }
+
+    const errorMessage = element("p", "family-form-error");
+    errorMessage.setAttribute("role", "alert");
+
+    form.append(actions, errorMessage);
+
+    form.addEventListener("submit", async event => {
+        event.preventDefault();
+
+        const name = nameInput.value.trim();
+        const age = Number(ageInput.value);
+
+        errorMessage.textContent = "";
+
+        if (name.length < 2 || name.length > 64) {
+            errorMessage.textContent =
+                "Name must contain 2 to 64 characters.";
+            return;
+        }
+
+        if (!ageInput.value || !Number.isInteger(age) || age < 0 || age > 17) {
+            errorMessage.textContent =
+                "Age must be between 0 and 17.";
+            return;
+        }
+
+        submit.disabled = true;
+        if (cancel) cancel.disabled = true;
+
+        try {
+            await onSave({
+                name,
+                age,
+                avatarId: avatarInput.value
+            });
+            form.reset();
+            onSuccess();
+        } catch (error) {
+            errorMessage.textContent = failureMessage;
+            console.error(error);
+        } finally {
+            submit.disabled = false;
+            if (cancel) cancel.disabled = false;
+        }
     });
 
     return form;
 }
-

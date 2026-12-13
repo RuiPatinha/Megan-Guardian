@@ -1,21 +1,61 @@
 import render from "../views/pages/dashboard.js";
 import childrenService from "../services/childrenService.js";
+import zonesService from "../services/zonesServices.js";
+import eventsService from "../services/eventsService.js";
 import router from "../router.js";
 
-// / (or /dashboard) – one square per child
 export async function init() {
     try {
         const children = await childrenService.getChildren();
 
+        const priority = children.find(child => child.status === "ALERT")
+            ?? children.find(child => child.status === "LATE")
+            ?? children[0];
+
+        // Load activity for every child, not only the priority child.
+        const results = await Promise.allSettled([
+            ...children.map(child =>
+                Promise.resolve().then(() =>
+                    childrenService.getChildEvents(child.id)
+                )
+            ),
+            Promise.resolve().then(() => zonesService.getZones())
+        ]);
+
+        const zonesResult = results.pop();
+
+        const familyActivity = children.map((child, index) => ({
+            child,
+            events: results[index].status === "fulfilled"
+                ? results[index].value
+                : null
+        }));
+
+        const priorityActivity = familyActivity.find(
+            item => item.child.id === priority?.id
+        );
+
+        if (location.pathname !== "/") return;
+
         render(children, {
-            // "View on map" → that child's page
-            onViewMap: (child) => router.navigateTo(`/children/${child.id}`),
-            // "Trips" → the routes page
-            onTrips: () => router.navigateTo("/routes"),
+            onViewMap: child => router.navigateTo(`/children/${child.id}`),
+            onTrips: () => router.navigateTo("/calendar"),
+            onMarkAsRead: id => eventsService.markAsRead(id)
+        }, {
+            priority,
+            events: priorityActivity ? priorityActivity.events : [],
+            familyActivity,
+            zones: zonesResult.status === "fulfilled"
+                ? zonesResult.value
+                : []
         });
+
     } catch (error) {
-        const main = document.getElementById("main-content");
-        main.textContent = "M3GAN cannot reach the server. Try again later.";
+        if (location.pathname !== "/") return;
+
+        document.getElementById("main-content").textContent =
+            "M3GAN could not load the dashboard.";
+
         console.error(error);
     }
 }

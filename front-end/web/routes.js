@@ -15,13 +15,21 @@ export default {
         path: "/safezones",
         controller: "safezonesController",
     },
-    routes: {
-        path: "/routes",
-        controller: "routesController"
+    calendar: {
+        path: "/calendar",
+        controller: "calendarController"
     },
     profile: {
         path: "/profile",
         controller: "profileController"
+    },
+    about: {
+        path: "/about",
+        controller: "aboutController"
+    },
+    settings: {
+        path: "/settings",
+        controller: "settingsController",
     },
     childrenLocation: {
         path: "/children/:id",
