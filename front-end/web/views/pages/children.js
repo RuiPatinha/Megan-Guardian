@@ -111,7 +111,15 @@ export default function render(children = [], handlers = {}) {
     applyLayout(layout);
 
     controls.append(listButton, gridButton);
-    toolbar.append(heading, controls);
+    const pageHeading = element("div", "location-heading");
+    const back = element("button", "location-back", "←");
+
+    back.type = "button";
+    back.setAttribute("aria-label", "Back to Dashboard");
+    back.addEventListener("click", () => handlers.onBack?.());
+
+    pageHeading.append(back, heading);
+    toolbar.append(pageHeading, controls);
 
     if (children.length === 0) {
         grid.append(

@@ -11,6 +11,7 @@ export async function init() {
             onUpdate: handleUpdate,
             onRemove: handleRemove,
             onOpen: handleOpen,
+            onBack: () => router.navigateTo("/"),
         });
     } catch (error) {
         const main = document.getElementById("main-content");

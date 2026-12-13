@@ -7,10 +7,13 @@ export default function render(preference, handlers) {
     page.className = "settings-page";
 
     page.innerHTML = `
-        <div>
-            <p class="label">Personal preferences</p>
-            <h1>Settings</h1>
-            <p class="muted">Make M3GAN work for you.</p>
+        <div class="location-heading">
+            <button type="button" class="location-back"
+                    aria-label="Back to Dashboard">←</button>
+            <div>
+                <h1>Settings</h1>
+                <p class="muted">Make M3GAN work for you.</p>
+            </div>
         </div>
 
         <section class="panel settings-panel">
@@ -68,6 +71,9 @@ export default function render(preference, handlers) {
             }
         });
     });
+
+    page.querySelector(".location-back")
+        .addEventListener("click", handlers.onBack);
 
     main.append(page);
 }
