@@ -6,6 +6,7 @@ import com.m3gan.guardian.models.Trip;
 import org.springframework.stereotype.Component;
 
 import java.time.Duration;
+import java.time.Instant;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.Locale;
@@ -23,6 +24,17 @@ public class TripToTripDto {
         ActiveTripDto dto = new ActiveTripDto();
         dto.setFrom(trip.getFromZone());
         dto.setLeftAt(TIME_FORMAT.format(trip.getLeftAt()));
+        dto.setTo(trip.getPlannedTo());
+
+        if (trip.getExpectedMinutes() != null) {
+            Instant eta = trip.getLeftAt().plus(Duration.ofMinutes(trip.getExpectedMinutes()));
+            long elapsed = Duration.between(trip.getLeftAt(), Instant.now()).toSeconds();
+            long remaining = Duration.between(Instant.now(), eta).toSeconds();
+
+            dto.setEta(TIME_FORMAT.format(eta));
+            dto.setMinutesLeft((int) Math.max(0, Math.ceil(remaining / 60.0)));
+            dto.setProgress((int) Math.min(100, elapsed * 100 / (trip.getExpectedMinutes() * 60)));
+        }
         return dto;
     }
 
@@ -33,6 +45,7 @@ public class TripToTripDto {
         dto.setTo(trip.getToZone());
         long seconds = Duration.between(trip.getLeftAt(), trip.getArrivedAt()).toSeconds();
         dto.setMinutes((long) Math.ceil(seconds / 60.0));
+        dto.setResult(trip.getResult());
         return dto;
     }
 }

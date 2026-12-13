@@ -28,8 +28,9 @@ public class RouteServiceImpl implements RouteService {
         this.zoneService = zoneService;
 
         // sample data: Leo goes from Home (1) to School (2) and back
-        addSample(1, 1, 2, "08:00");
-        addSample(1, 2, 1, "17:00");
+        addSample(1, 1, 2, "08:00", 5, 5);
+        // short limit, so a late trip can be shown in a demo
+        addSample(1, 2, 1, "17:00", 1, 0);
     }
 
     @Override
@@ -97,7 +98,8 @@ public class RouteServiceImpl implements RouteService {
         }
     }
 
-    private void addSample(Integer childId, Integer fromZoneId, Integer toZoneId, String time) {
+    private void addSample(Integer childId, Integer fromZoneId, Integer toZoneId, String time,
+                           int expectedMinutes, int lateAfter) {
         ScheduleEntry entry = new ScheduleEntry();
         entry.setDays(List.of("MON", "TUE", "WED", "THU", "FRI"));
         entry.setTime(time);
@@ -107,8 +109,8 @@ public class RouteServiceImpl implements RouteService {
         route.setChildId(childId);
         route.setFromZoneId(fromZoneId);
         route.setToZoneId(toZoneId);
-        route.setExpectedMinutes(5);
-        route.setLateAfter(5);
+        route.setExpectedMinutes(expectedMinutes);
+        route.setLateAfter(lateAfter);
         route.setSchedule(List.of(entry));
         routes.put(route.getId(), route);
     }
