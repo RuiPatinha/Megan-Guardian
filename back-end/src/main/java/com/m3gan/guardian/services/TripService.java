@@ -1,0 +1,18 @@
+package com.m3gan.guardian.services;
+
+import com.m3gan.guardian.exceptions.ChildNotFoundException;
+import com.m3gan.guardian.models.Trip;
+
+import java.util.List;
+import java.util.Optional;
+
+public interface TripService {
+
+    void start(Integer childId, String fromZone);
+
+    void finish(Integer childId, String toZone);
+
+    Optional<Trip> getActive(Integer childId) throws ChildNotFoundException;
+
+    List<Trip> list(Integer childId) throws ChildNotFoundException;
+}

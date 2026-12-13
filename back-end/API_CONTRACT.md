@@ -152,7 +152,7 @@ Request (POST, PUT). The response is the same with an `id`:
 
 ## Trips
 
-Not implemented yet. Trips are not created by the client: they come from the positions (leaving the `from` zone starts a trip, arriving at the `to` zone ends it).
+Implemented without routes: `to`, `eta`, `minutesLeft`, `progress` and `result` are `null` until routes exist. Trips are not created by the client: they come from the positions (leaving the `from` zone starts a trip, arriving at the `to` zone ends it).
 
 | Method | Path | Description | Status |
 |---|---|---|---|

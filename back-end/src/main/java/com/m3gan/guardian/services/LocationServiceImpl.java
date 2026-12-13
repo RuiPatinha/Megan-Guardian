@@ -24,11 +24,13 @@ public class LocationServiceImpl implements LocationService {
     private final ChildService childService;
     private final ZoneService zoneService;
     private final EventService eventService;
+    private final TripService tripService;
 
-    public LocationServiceImpl(ChildService childService, ZoneService zoneService, EventService eventService) {
+    public LocationServiceImpl(ChildService childService, ZoneService zoneService, EventService eventService, TripService tripService) {
         this.childService = childService;
         this.zoneService = zoneService;
         this.eventService = eventService;
+        this.tripService = tripService;
     }
 
     @Override
@@ -47,6 +49,7 @@ public class LocationServiceImpl implements LocationService {
                     arrived.add(zone.getName());
                 } else {
                     addEvent(childId, EventType.LEFT, zone.getName());
+                    tripService.start(childId, zone.getName());
                 }
             }
             if (isInside) {
@@ -55,7 +58,10 @@ public class LocationServiceImpl implements LocationService {
         }
 
         // ARRIVED events are created after the LEFT ones, so the timeline reads in order
-        arrived.forEach(name -> addEvent(childId, EventType.ARRIVED, name));
+        for (String name : arrived) {
+            addEvent(childId, EventType.ARRIVED, name);
+            tripService.finish(childId, name);
+        }
 
         child.setLat(lat);
         child.setLng(lng);
