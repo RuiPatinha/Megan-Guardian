@@ -23,4 +23,6 @@ public interface ZoneService {
     void assignChild(Integer zoneId, Integer childId) throws ZoneNotFoundException, ChildNotFoundException;
 
     void removeChild(Integer zoneId, Integer childId) throws ZoneNotFoundException, ChildNotFoundException;
+
+    void removeChildFromAllZones(Integer childId);
 }

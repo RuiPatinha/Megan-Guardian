@@ -1,5 +1,5 @@
 import { createChildAvatar, avatarOptions } from "../components/childAvatar.js";
-import { clearMain, statusInfo } from "../components/helpers.js";
+import { clearMain, statusInfo, formatUpdatedAt } from "../components/helpers.js";
 
 function element(tag, className = "", text = "") {
     const node = document.createElement(tag);
@@ -189,19 +189,7 @@ const avatar = createChildAvatar(child, "family-child-avatar");
     );
 
 
-    let updated = child.updatedAt ?? "—";
-
-    if (typeof updated === "string" && updated.includes("T")) {
-        const date = new Date(updated);
-
-        if (!Number.isNaN(date.getTime())) {
-            updated = date.toLocaleTimeString([], {
-                hour: "2-digit",
-                minute: "2-digit",
-                hour12: false
-            });
-        }
-    }
+    const updated = formatUpdatedAt(child.updatedAt);
 
     identity.append(element(
         "span",

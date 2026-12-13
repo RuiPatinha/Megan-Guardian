@@ -1,4 +1,4 @@
-import { clearMain, statusInfo } from "../components/helpers.js";
+import { clearMain, statusInfo, formatUpdatedAt } from "../components/helpers.js";
 import { createMap } from "../components/map.js";
 
 function element(tag, className = "", text = "") {
@@ -48,7 +48,7 @@ export default function render(child, events = [], zones = [], handlers = {}) {
     identity.append(
         name,
         element("p", "location-description", child.location ?? "Unknown"),
-        element("p", "muted", `Updated at ${child.updatedAt ?? "—"}`)
+        element("p", "muted", `Updated at ${formatUpdatedAt(child.updatedAt)}`)
     );
 
     heading.append(back, identity);

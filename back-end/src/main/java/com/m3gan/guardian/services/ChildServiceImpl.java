@@ -45,6 +45,10 @@ public class ChildServiceImpl implements ChildService {
         Child existing = get(id);
         existing.setName(child.getName());
         existing.setAge(child.getAge());
+
+        if (child.getAvatarId() != null) {
+            existing.setAvatarId(child.getAvatarId());
+        }
         return existing;
     }
 

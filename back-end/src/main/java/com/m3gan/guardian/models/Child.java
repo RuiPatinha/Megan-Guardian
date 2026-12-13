@@ -9,6 +9,7 @@ public class Child {
     private Integer id;
     private String name;
     private int age;
+    private String avatarId;
     private Double lat;
     private Double lng;
     private Instant updatedAt;
@@ -53,6 +54,14 @@ public class Child {
 
     public void setAge(int age) {
         this.age = age;
+    }
+
+    public String getAvatarId() {
+        return avatarId;
+    }
+
+    public void setAvatarId(String avatarId) {
+        this.avatarId = avatarId;
     }
 
     public Double getLat() {

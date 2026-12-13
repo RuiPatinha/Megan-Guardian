@@ -6,6 +6,7 @@ import com.m3gan.guardian.dtos.ChildDto;
 import com.m3gan.guardian.exceptions.ChildNotFoundException;
 import com.m3gan.guardian.models.Child;
 import com.m3gan.guardian.services.ChildService;
+import com.m3gan.guardian.services.ZoneService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -22,11 +23,13 @@ import java.util.List;
 public class ChildController {
 
     private final ChildService childService;
+    private final ZoneService zoneService;
     private final ChildToChildDto childToChildDto;
     private final ChildDtoToChild childDtoToChild;
 
-    public ChildController(ChildService childService, ChildToChildDto childToChildDto, ChildDtoToChild childDtoToChild) {
+    public ChildController(ChildService childService, ChildToChildDto childToChildDto, ChildDtoToChild childDtoToChild, ZoneService zoneService) {
         this.childService = childService;
+        this.zoneService = zoneService;
         this.childToChildDto = childToChildDto;
         this.childDtoToChild = childDtoToChild;
     }
@@ -69,6 +72,7 @@ public class ChildController {
     public ResponseEntity<Void> delete(@PathVariable Integer id) {
         try {
             childService.delete(id);
+            zoneService.removeChildFromAllZones(id);
             return new ResponseEntity<>(HttpStatus.NO_CONTENT);
 
         } catch (ChildNotFoundException e) {
