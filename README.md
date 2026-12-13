@@ -30,24 +30,28 @@ centralised, accessible and intuitive application.
 | Feature | Development status |
 |---|---|
 | Family dashboard | MVP available |
-| Children management | MVP available |
+| Children management | Backend implemented |
 | Interactive location map | MVP available |
 | Safe zone management | Backend implemented |
-| Child location history | Simulated data |
-| Event management | In development |
-| Location simulation | Planned |
-| Automatic geofencing | Planned |
-| Smart safety alerts | Planned |
-| Activity calendar | Proposed |
-| Responsive interface | In development |
+| Location simulation | Backend implemented |
+| Automatic geofencing | Backend implemented |
+| Arrival, departure and SOS events | Backend implemented |
+| Child status (safe, late, alert) | Backend implemented |
+| Routes and weekly schedules | Backend implemented |
+| Trips and late detection | Backend implemented |
+| Activity calendar | MVP available |
+| Responsive interface | MVP available |
+
+"Backend implemented" means the REST API is ready. Some frontend
+pages still use simulated data until the integration is complete.
 
 ## Technology Stack
 
 ### Backend
 
-- Java
+- Java 17
 - Spring Boot
-- Maven
+- Maven (wrapper included)
 - REST API
 - JSON
 - In-memory data storage
@@ -93,11 +97,24 @@ The frontend is responsible for consuming and presenting data.
 The backend is responsible for data management, validation
 and application-specific business logic.
 
+### Backend Highlights
+
+- **Geofencing:** each new position is compared with the safe zones
+  of the child (Haversine distance). Events are created only when
+  the child enters or leaves a zone.
+- **Location simulator:** there is no real GPS, so a scheduled task
+  walks a child to a zone, one step every 2 seconds.
+- **Trips:** a trip starts when the child leaves a zone and ends on
+  arrival. If a route starts in that zone, the trip is checked
+  against it and the child can be marked as late.
+- **SOS:** the child stays in alert until the parent marks the
+  alert as read.
+
 ## Getting Started
 
 ### Prerequisites
 
-- Java Development Kit (JDK)
+- Java Development Kit (JDK) 17 or newer
 - Git
 - Python 3 (for the local frontend development server)
 - A modern web browser
@@ -116,9 +133,19 @@ cd back-end
 ./mvnw spring-boot:run
 ```
 
-The backend runs at:
+The REST API runs at:
 
-http://localhost:8080
+http://localhost:8080/api
+
+The data is kept in memory, so restarting the backend restores the
+sample data.
+
+### Run the Tests
+
+```bash
+cd back-end
+./mvnw test
+```
 
 ### Start the Frontend
 
@@ -135,7 +162,7 @@ http://localhost:5500
 
 ## API Documentation
 
-The REST API contract defines the available and planned
+The REST API contract defines the available
 endpoints, request formats, responses and validation rules.
 
 See the [API Contract](back-end/API_CONTRACT.md).
@@ -153,6 +180,10 @@ application using simulated location data.
 Real GPS tracking, production authentication and persistent
 database storage are outside the current delivery scope.
 
+Planned as future work: start and end dates for routines, changing
+or cancelling an activity on a specific date, school holidays and
+public holidays.
+
 The application should not be relied upon as a real-world
 child safety or emergency monitoring system.
 
@@ -160,6 +191,14 @@ child safety or emergency monitoring system.
 
 Developed collaboratively as the final project of our
 Full Stack Software Development course.
+
+| Name | GitHub |
+|---|---|
+| Lucas Souza | [Lucas-Souza12](https://github.com/Lucas-Souza12) |
+| Rui Lima | [rmcustodiolima](https://github.com/rmcustodiolima) |
+| Pedro Fonseca | [Fonsecaa99](https://github.com/Fonsecaa99) |
+| Pedro Sousa | [pebeside](https://github.com/pebeside) |
+| Rui Patinha | [RuiPatinha](https://github.com/RuiPatinha) |
 
 ## Project Status
 
