@@ -23,6 +23,10 @@ export default {
         path: "/profile",
         controller: "profileController"
     },
+    about: {
+        path: "/about",
+        controller: "aboutController"
+    },
     settings: {
         path: "/settings",
         controller: "settingsController",

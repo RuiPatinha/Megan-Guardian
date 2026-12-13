@@ -58,6 +58,7 @@ export default function render(preference, handlers) {
                 Your preference is saved on this device.
             </p>
         </section>
+
     `;
 
     const options = page.querySelectorAll('input[name="theme"]');

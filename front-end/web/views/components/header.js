@@ -108,6 +108,7 @@ export default function header() {
             <a href="/calendar">Calendar</a>
             <a href="/profile">Profile</a>
             <a href="/settings">Settings</a>
+            <a href="/about">About Us</a>
         </nav>
     `;
 
