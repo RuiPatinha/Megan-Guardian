@@ -2,204 +2,96 @@
 
 > Stay connected. Stay informed. Stay reassured.
 
-## About the Project
+M3GAN Guardian is a family safety and location monitoring application
+developed as the final project of our Full Stack Software Development course.
 
-M3GAN Guardian is a family safety and location monitoring
-application developed as the final project of our Full Stack
-Software Development course.
-
-Inspired by the concept of M3GAN, the application aims to help
-parents and guardians monitor their children's whereabouts,
-manage safe locations and receive relevant safety alerts.
-
-The project combines a responsive web interface with a Java
-REST API, focusing on usability, software architecture and
-custom business logic.
-
-## Motivation
-
-Knowing whether a child has arrived safely at school, returned
-home or reached a scheduled activity can bring peace of mind
-to parents and guardians.
-
-M3GAN Guardian aims to provide this information through a
-centralised, accessible and intuitive application.
+The idea is to help parents keep track of their children's locations,
+daily routines and journeys, and receive alerts when something
+requires their attention.
 
 ## Features
 
-| Feature | Development status |
-|---|---|
-| Family dashboard | MVP available |
-| Children management | Backend implemented |
-| Interactive location map | MVP available |
-| Safe zone management | Backend implemented |
-| Location simulation | Backend implemented |
-| Automatic geofencing | Backend implemented |
-| Arrival, departure and SOS events | Backend implemented |
-| Child status (safe, late, alert) | Backend implemented |
-| Routes and weekly schedules | Backend implemented |
-| Trips and late detection | Backend implemented |
-| Activity calendar | MVP available |
-| Responsive interface | MVP available |
+- Family dashboard.
+- Children management and custom avatars.
+- Interactive maps and safe zones.
+- Location and journey simulation.
+- Automatic arrival and departure detection.
+- Calendar with recurring weekly schedules.
+- Journey history and delay detection.
+- SOS notifications.
+- Responsive desktop and mobile layouts.
+- Light, Dark and Auto themes.
+- Profile and settings.
 
-"Backend implemented" means the REST API is ready. Some frontend
-pages still use simulated data until the integration is complete.
+## Technologies
 
-## Technology Stack
+**Backend:** Java 17, Spring Boot, Maven and REST API.
 
-### Backend
-
-- Java 17
-- Spring Boot
-- Maven (wrapper included)
-- REST API
-- JSON
-- In-memory data storage
-
-### Frontend
-
-- HTML5
-- CSS3
-- Vanilla JavaScript
-- Single Page Application (SPA)
-- Leaflet
-- CARTO and OpenStreetMap
-
-### Development Tools
-
-- Git
-- GitHub
-- IntelliJ IDEA
-- Visual Studio Code
-
-## Architecture
-
-The application follows a layered architecture with a clear
-separation between presentation and business logic.
-
-```text
-Frontend
-    Views
-    Controllers
-    Services
-        |
-    HTTP / JSON
-        |
-Backend
-    REST Controllers
-    Services
-    Models and DTOs
-    In-memory storage
-```
-
-The frontend is responsible for consuming and presenting data.
-
-The backend is responsible for data management, validation
-and application-specific business logic.
-
-### Backend Highlights
-
-- **Geofencing:** each new position is compared with the safe zones
-  of the child (Haversine distance). Events are created only when
-  the child enters or leaves a zone.
-- **Location simulator:** there is no real GPS, so a scheduled task
-  walks a child to a zone, one step every 2 seconds.
-- **Trips:** a trip starts when the child leaves a zone and ends on
-  arrival. If a route starts in that zone, the trip is checked
-  against it and the child can be marked as late.
-- **SOS:** the child stays in alert until the parent marks the
-  alert as read.
+**Frontend:** HTML, CSS, Vanilla JavaScript, Leaflet, CARTO
+and OpenStreetMap.
 
 ## Getting Started
 
-### Prerequisites
+### Requirements
 
-- Java Development Kit (JDK) 17 or newer
+- JDK 17
+- Maven
 - Git
-- Python 3 (for the local frontend development server)
-- A modern web browser
+- Visual Studio Code with Live Server
 
-### Clone the Repository
+### Clone the repository
 
 ```bash
 git clone git@github.com:Lucas-Souza12/Megan-Guardian.git
 cd Megan-Guardian
 ```
 
-### Start the Backend
+### Start the backend
 
 ```bash
 cd back-end
-./mvnw spring-boot:run
+mvn spring-boot:run
 ```
 
-The REST API runs at:
+API: http://localhost:8080/api
 
-http://localhost:8080/api
+### Start the frontend
 
-The data is kept in memory, so restarting the backend restores the
-sample data.
+Open `front-end/web` in Visual Studio Code and start
+Live Server from `index.html` on port 5500.
 
-### Run the Tests
+Application: http://localhost:5500
+
+Keep both servers running. Internet access is required for the maps.
+
+### Run the tests
+
+From the repository root:
 
 ```bash
 cd back-end
-./mvnw test
+mvn test
 ```
 
-### Start the Frontend
+## Current Limitations
 
-Open a separate terminal:
+Location data is simulated and backend data is stored in memory.
+Restarting the backend restores the initial data.
 
-```bash
-cd front-end/web
-python3 -m http.server 5500
-```
+Real GPS tracking, authentication and persistent storage
+are not implemented.
 
-Open the application in your browser:
+The application is not intended for real-world emergency monitoring.
 
-http://localhost:5500
+## Documentation
 
-## API Documentation
+- [Implementation](IMPLEMENTATION.md)
+- [API Contract](back-end/API_CONTRACT.md)
 
-The REST API contract defines the available
-endpoints, request formats, responses and validation rules.
+## Team
 
-See the [API Contract](back-end/API_CONTRACT.md).
-
-## Development Roadmap
-
-The implementation plan, development priorities and acceptance
-criteria are documented in [IMPLEMENTATION.md](IMPLEMENTATION.md).
-
-## Project Scope
-
-This project is currently developed as an educational
-application using simulated location data.
-
-Real GPS tracking, production authentication and persistent
-database storage are outside the current delivery scope.
-
-Planned as future work: start and end dates for routines, changing
-or cancelling an activity on a specific date, school holidays and
-public holidays.
-
-The application should not be relied upon as a real-world
-child safety or emergency monitoring system.
-
-## Development Team
-
-Developed collaboratively as the final project of our
-Full Stack Software Development course.
-
-| Name | GitHub |
-|---|---|
-| Lucas Souza | [Lucas-Souza12](https://github.com/Lucas-Souza12) |
-| Rui Lima | [rmcustodiolima](https://github.com/rmcustodiolima) |
-| Pedro Fonseca | [Fonsecaa99](https://github.com/Fonsecaa99) |
-| Pedro Sousa | [pebeside](https://github.com/pebeside) |
-| Rui Patinha | [RuiPatinha](https://github.com/RuiPatinha) |
-
-## Project Status
-
-Under active development.
+- [Lucas Souza](https://github.com/Lucas-Souza12)
+- [Rui Lima](https://github.com/rmcustodiolima)
+- [Pedro Fonseca](https://github.com/Fonsecaa99)
+- [Pedro Sousa](https://github.com/pebeside)
+- [Rui Patinha](https://github.com/RuiPatinha)
