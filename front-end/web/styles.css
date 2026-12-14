@@ -4857,3 +4857,126 @@ a.brand:focus-visible,
 .overview-connection-warning[hidden] {
     display: none;
 }
+
+/* ---------- Late toast (light) ---------- */
+#toast-container {
+    position: fixed;
+    top: 1rem;
+    right: 1rem;
+    z-index: 2000;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    width: 400px;
+    max-width: calc(100vw - 2rem);
+    height: 200px;
+}
+
+.toast {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--status);
+    border-radius: var(--radius-sm);
+    padding: 1rem 1.25rem;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+    cursor: pointer;
+    font-size: 1rem;
+    animation: toast-in 0.2s ease-out;
+}
+
+.toast strong {
+    display: block;
+    color: var(--status);
+    font-size: 1.1rem;
+    font-family: var(--font-heading);
+}
+
+.toast p {
+    margin: 0.15rem 0 0;
+    color: var(--text-muted);
+}
+
+@keyframes toast-in {
+    from { opacity: 0; transform: translateX(20px); }
+    to   { opacity: 1; transform: translateX(0); }
+}
+
+/* ---------- SOS alert (big, in front of everything) ---------- */
+.sos-alert {
+    width: min(90vw, 420px);
+    padding: 2rem;
+    border: 2px solid var(--status);
+    border-radius: var(--radius-lg);
+    background: var(--alert-surface, var(--surface));
+    color: var(--text);
+    text-align: center;
+    box-shadow: 0 0 0 6px var(--status-bg), 0 20px 60px rgba(0, 0, 0, 0.5);
+    animation: sos-in 0.25s ease-out;
+}
+
+.sos-alert::backdrop {
+    background: rgba(0, 0, 0, 0.7);
+    backdrop-filter: blur(2px);
+}
+
+.sos-alert-icon {
+    width: 72px;
+    height: 72px;
+    margin: 0 auto 1rem;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    background: var(--status);
+    color: #fff;
+    font-family: var(--font-heading);
+    font-weight: 700;
+    font-size: 1.3rem;
+    animation: sos-pulse 1.2s infinite;
+}
+
+.sos-alert h2 {
+    margin: 0 0 0.5rem;
+    color: var(--status);
+    font-family: var(--font-heading);
+    font-size: 1.6rem;
+}
+
+.sos-alert p {
+    margin: 0 0 1.5rem;
+    color: var(--text-soft);
+}
+
+.sos-alert-actions {
+    display: flex;
+    gap: 0.75rem;
+    justify-content: center;
+}
+
+.sos-alert-actions button {
+    padding: 0.7rem 1.4rem;
+    border-radius: var(--radius);
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.sos-alert-view {
+    background: var(--status);
+    color: #fff;
+    border: none;
+}
+
+.sos-alert-close {
+    background: transparent;
+    color: var(--text-soft);
+    border: 1px solid var(--border-strong);
+}
+
+@keyframes sos-in {
+    from { opacity: 0; transform: scale(0.9); }
+    to   { opacity: 1; transform: scale(1); }
+}
+
+@keyframes sos-pulse {
+    0%, 100% { box-shadow: 0 0 0 0 var(--status); }
+    50%      { box-shadow: 0 0 0 12px transparent; }
+}
