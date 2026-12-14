@@ -59,7 +59,7 @@ export default function render(profile, handlers) {
             </form>
 
             <p class="muted profile-note">
-                Demo profile. Changes are stored for the current session.
+                Changes are saved for this session only.
             </p>
         </section>
     `;
@@ -75,6 +75,7 @@ export default function render(profile, handlers) {
     const save = page.querySelector(".profile-save");
 
     let currentProfile = { ...profile };
+    let feedbackTimer;
 
     function showProfile() {
         name.value = currentProfile.name;
@@ -97,9 +98,17 @@ export default function render(profile, handlers) {
     }
 
     function showFeedback(message, isError = false) {
+        clearTimeout(feedbackTimer);
+
         feedback.textContent = message;
         feedback.hidden = !message;
         feedback.classList.toggle("is-error", isError);
+
+        if (message && !isError) {
+            feedbackTimer = setTimeout(() => {
+                feedback.hidden = true;
+            }, 4000);
+        }
     }
 
     edit.addEventListener("click", () => {

@@ -16,7 +16,7 @@ export async function init() {
         });
     } catch (error) {
         const main = document.getElementById("main-content");
-        main.textContent = "M3GAN cannot reach the server. Try again later.";
+        main.textContent = "Unable to load children. Check your connection and try again.";
         console.error(error);
     }
 }
@@ -33,9 +33,6 @@ async function handleUpdate(child, updatedData) {
 }
 
 async function handleRemove(child) {
-    const sure = window.confirm(`Remove ${child.name}?`);
-    if (!sure) return;
-
     await childrenService.removeChild(child.id);
     init();
 }

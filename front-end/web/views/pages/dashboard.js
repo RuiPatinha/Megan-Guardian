@@ -74,7 +74,7 @@ export default function render(children = [], handlers = {}, data = {}) {
         page.append(element(
             "section",
             "panel muted",
-            "No children yet. Add one in Children."
+            "No children added yet. Visit Children to get started."
         ));
         return;
     }
@@ -206,13 +206,17 @@ export default function render(children = [], handlers = {}, data = {}) {
     historyPanel = createActivity(getHistory(), incomplete);
     page.append(historyPanel);
 
-    const refreshMapChild = setupFamilyMap(
+    const {
+        updateChild: refreshMapChild,
+        refit: refitFamilyMap
+    } = setupFamilyMap(
         main, page, mapBox, children, data.zones ?? []
     );
 
     let refreshTimer;
-    const refreshNotice = element("p", "muted",
-        "Dashboard update failed. Showing last known data.");
+    const refreshNotice = element("p", "overview-connection-warning",
+        "Updates unavailable. Locations and alerts may be out of date.");
+    refreshNotice.setAttribute("role", "status");
     refreshNotice.hidden = true;
     page.insertBefore(refreshNotice, alertsPanel);
 
@@ -281,6 +285,10 @@ export default function render(children = [], handlers = {}, data = {}) {
 
             events = collectEvents(nextActivity);
             incomplete = snapshot.some(item => item.events === null);
+            if (!refreshNotice.hidden) {
+                refitFamilyMap();
+            }
+
             refreshNotice.hidden = true;
 
             if (oldNotices !== signature(getNotices()) || oldIncomplete !== incomplete) {
@@ -431,7 +439,7 @@ function createAlerts(items, incomplete, handlers, onMarkAsRead) {
                 try {
                     await onMarkAsRead(event);
                 } catch (error) {
-                    errorMessage.textContent = "Could not update alert. Try again.";
+                    errorMessage.textContent = "Unable to mark the notification as read. Please try again.";
                     console.error(error);
                 } finally {
                     buttons.forEach(button => button.disabled = false);
@@ -463,7 +471,7 @@ function createAlerts(items, incomplete, handlers, onMarkAsRead) {
         panel.append(element(
             "p",
             "muted",
-            "Some activity is unavailable."
+            "Some activity data is unavailable."
         ));
     }
 
@@ -500,7 +508,7 @@ function createActivity(items, incomplete) {
         panel.append(element(
             "p",
             "muted",
-            incomplete ? "Activity unavailable." : "No other events yet."
+            incomplete ? "Activity unavailable." : "No recent activity."
         ));
     }
 
@@ -510,6 +518,19 @@ function createActivity(items, incomplete) {
 function setupFamilyMap(main, page, container, children, zones) {
     const mobile = window.matchMedia("(max-width: 760px)");
     let map = null;
+
+    function fitPoints(points) {
+        if (!map || !points.length) return;
+
+        map.fitBounds(
+            points.map(point => [point.lat, point.lng]),
+            {
+                padding: [40, 35],
+                maxZoom: 16,
+                animate: false
+            }
+        );
+    }
 
     function syncMap() {
         // The dashboard map is only needed on larger screens.
@@ -528,7 +549,7 @@ function setupFamilyMap(main, page, container, children, zones) {
         const markers = children.filter(hasPosition);
 
         if (!markers.length) {
-            container.textContent = "No tracker positions yet.";
+            container.textContent = "No location data available.";
             return;
         }
 
@@ -552,16 +573,7 @@ function setupFamilyMap(main, page, container, children, zones) {
 
             if (!map) return;
 
-            map.fitBounds(
-                [...markers, ...places].map(point =>
-                    [point.lat, point.lng]
-                ),
-                {
-                    padding: [40, 35],
-                    maxZoom: 16,
-                    animate: false
-                }
-            );
+            fitPoints([...markers, ...places]);
 
             map.scrollWheelZoom.disable();
 
@@ -571,7 +583,7 @@ function setupFamilyMap(main, page, container, children, zones) {
                 map = null;
             }
 
-            container.textContent = "Map unavailable.";
+            container.textContent = "Map temporarily unavailable.";
             console.error(error);
         }
     }
@@ -591,5 +603,8 @@ function setupFamilyMap(main, page, container, children, zones) {
 
     syncMap();
 
-    return child => map?.updateChildPosition(child);
+    return {
+        updateChild: child => map?.updateChildPosition(child),
+        refit: () => fitPoints(children.filter(hasPosition))
+    };
 }

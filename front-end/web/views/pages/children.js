@@ -123,7 +123,7 @@ export default function render(children = [], handlers = {}) {
 
     if (children.length === 0) {
         grid.append(
-            element("section", "panel family-empty", "No children registered yet.")
+            element("section", "panel family-empty", "No children added yet.")
         );
     }
 
@@ -162,6 +162,15 @@ export default function render(children = [], handlers = {}) {
     let refreshTimer;
     let refreshFailed = false;
 
+    const refreshNotice = element(
+        "p",
+        "overview-connection-warning",
+        "Updates unavailable. Locations and statuses may be out of date."
+    );
+
+    refreshNotice.setAttribute("role", "status");
+    refreshNotice.hidden = true;
+
     function isActive() {
         return page.isConnected &&
             location.pathname === "/children";
@@ -193,7 +202,7 @@ export default function render(children = [], handlers = {}) {
                 card.querySelector(".family-child-place").textContent =
                     hasPosition
                         ? child.location ?? "Unknown"
-                        : "No position yet";
+                        : "Location unavailable";
 
                 card.querySelector(".family-child-updated").textContent =
                     hasPosition
@@ -202,12 +211,17 @@ export default function render(children = [], handlers = {}) {
             }
 
             refreshFailed = false;
+            refreshNotice.hidden = true;
 
         } catch (error) {
             if (!refreshFailed && isActive()) {
                 console.error("Children refresh failed:", error);
             }
             refreshFailed = true;
+
+            if (isActive()) {
+                refreshNotice.hidden = false;
+            }
 
         } finally {
             if (isActive()) {
@@ -227,6 +241,7 @@ export default function render(children = [], handlers = {}) {
         clearTimeout(refreshTimer);
     });
 
+    toolbar.after(refreshNotice);
     observer.observe(main, { childList: true });
 }
 
@@ -258,7 +273,7 @@ const avatar = createChildAvatar(child, "family-child-avatar");
             "family-child-place",
             hasPosition
                 ? child.location ?? "Unknown"
-                : "No position yet"
+                : "Location unavailable"
         )
     );
 
@@ -341,25 +356,84 @@ const avatar = createChildAvatar(child, "family-child-avatar");
         dialog.showModal();
     });
 
-    const errorMessage = element("p", "family-form-error");
-    errorMessage.setAttribute("role", "alert");
+    const removeDialog = element("dialog", "panel safe-zone-dialog");
+    const removeTitle = element("h2", "", "Remove " + child.name + "?");
 
-    remove.addEventListener("click", async () => {
-        menu.hidePopover();
-        manage.disabled = true;
-        errorMessage.textContent = "";
+    removeTitle.id = "remove-child-title-" + child.id;
+    removeDialog.setAttribute("aria-labelledby", removeTitle.id);
+
+    const removeMessage = element(
+        "p", "muted",
+        "Associated routes and event history will also be deleted. " +
+        "Safe zone assignments will be removed. This action cannot be undone."
+    );
+
+    const errorMessage = element("p", "safe-zone-feedback");
+    errorMessage.setAttribute("role", "alert");
+    errorMessage.hidden = true;
+
+    const confirmRemove = element("button", "btn btn-danger", "Remove child");
+    const cancelRemove = element("button", "btn", "Cancel");
+
+    confirmRemove.type = "button";
+    cancelRemove.type = "button";
+
+    let removing = false;
+
+    cancelRemove.addEventListener("click", () => {
+        if (!removing) removeDialog.close();
+    });
+
+    confirmRemove.addEventListener("click", async () => {
+        if (removing) return;
+
+        removing = true;
+        confirmRemove.disabled = true;
+        cancelRemove.disabled = true;
+        confirmRemove.textContent = "Removing...";
+        errorMessage.hidden = true;
 
         try {
             await handlers.onRemove(child);
+
+            if (removeDialog.isConnected) {
+                removeDialog.close();
+            }
         } catch (error) {
-            errorMessage.textContent = "Could not remove this child.";
+            errorMessage.textContent =
+                "Unable to remove the child. Please try again.";
+            errorMessage.hidden = false;
             console.error(error);
         } finally {
-            manage.disabled = false;
+            removing = false;
+            confirmRemove.disabled = false;
+            cancelRemove.disabled = false;
+            confirmRemove.textContent = "Remove child";
         }
     });
 
-    card.append(open, manage, errorMessage, menu, dialog);
+    removeDialog.addEventListener("cancel", event => {
+        if (removing) event.preventDefault();
+    });
+
+    const removeActions = element("div", "safe-zone-dialog-actions");
+    removeActions.append(confirmRemove, cancelRemove);
+
+    removeDialog.append(
+        removeTitle,
+        removeMessage,
+        errorMessage,
+        removeActions
+    );
+
+    remove.addEventListener("click", () => {
+        menu.hidePopover();
+        errorMessage.hidden = true;
+        removeDialog.showModal();
+        cancelRemove.focus();
+    });
+
+    card.append(open, manage, menu, dialog, removeDialog);
 
     return card;
 }
@@ -384,7 +458,7 @@ function createAddChildForm(handlers) {
         onCancel: () => {
             details.open = false;
         },
-        failureMessage: "Could not add this child."
+        failureMessage: "Unable to add the child. Please try again."
     });
 
     details.append(summary, form);
@@ -413,7 +487,7 @@ function createEditDialog(child, handlers) {
         onSave: data => handlers.onUpdate(child, data),
         onSuccess: close,
         onCancel: close,
-        failureMessage: "Could not update this child."
+        failureMessage: "Unable to save changes. Please try again."
     });
 
     dialog.addEventListener("cancel", event => {
@@ -582,7 +656,7 @@ function createChildForm({
 
         if (!ageInput.value || !Number.isInteger(age) || age < 0 || age > 17) {
             errorMessage.textContent =
-                "Age must be between 0 and 17.";
+                "Age must be a whole number between 0 and 17.";
             return;
         }
 

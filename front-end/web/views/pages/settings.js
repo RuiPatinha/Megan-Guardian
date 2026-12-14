@@ -12,16 +12,12 @@ export default function render(preference, handlers) {
                     aria-label="Back to Dashboard">←</button>
             <div>
                 <h1>Settings</h1>
-                <p class="muted">Make M3GAN work for you.</p>
+                <p class="muted">Manage your display preferences.</p>
             </div>
         </div>
 
         <section class="panel settings-panel">
             <h2>Appearance</h2>
-
-            <p class="muted">
-                Choose your preferred display mode.
-            </p>
 
             <fieldset class="theme-options">
                 <legend class="label">Display mode</legend>
@@ -30,7 +26,7 @@ export default function render(preference, handlers) {
                     <span class="theme-icon" aria-hidden="true">☀</span>
                     <span class="theme-option-text">
                         <strong>Light</strong>
-                        <small>Bright and clear.</small>
+                        <small>Always use the light theme.</small>
                     </span>
                     <input type="radio" name="theme" value="light">
                 </label>
@@ -39,7 +35,7 @@ export default function render(preference, handlers) {
                     <span class="theme-icon" aria-hidden="true">☾</span>
                     <span class="theme-option-text">
                         <strong>Dark</strong>
-                        <small>Comfortable at night.</small>
+                        <small>Always use the dark theme.</small>
                     </span>
                     <input type="radio" name="theme" value="dark">
                 </label>
@@ -48,7 +44,7 @@ export default function render(preference, handlers) {
                     <span class="theme-icon" aria-hidden="true">◐</span>
                     <span class="theme-option-text">
                         <strong>Automatic</strong>
-                        <small>Adapts to your local time.</small>
+                        <small>Switch themes based on local time.</small>
                     </span>
                     <input type="radio" name="theme" value="auto">
                 </label>

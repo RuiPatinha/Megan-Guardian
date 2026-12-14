@@ -3219,8 +3219,29 @@ a.brand:focus-visible,
         gap: 8px;
     }
 
+    .safe-zones-page[data-view="map"] {
+        gap: 12px;
+    }
+
+    .safe-zones-page[data-view="map"] .safe-zones-toolbar {
+        gap: 10px;
+    }
+
+    .safe-zones-map-panel {
+        padding: 14px;
+    }
+
+    .safe-zones-map-panel .safe-zones-panel-heading {
+        margin-bottom: 8px;
+    }
+
     .safe-zones-map {
-        height: clamp(260px, 48vh, 420px);
+        height: clamp(160px, calc(100vh - 430px), 420px);
+        height: clamp(160px, calc(100dvh - 430px), 420px);
+    }
+
+    .safe-zones-map-hint {
+        margin-top: 8px;
     }
 }
 
@@ -3402,7 +3423,25 @@ a.brand:focus-visible,
     }
 
     .safe-zone-editor-map {
-        height: 210px;
+        height: clamp(145px, 24vh, 185px);
+        height: clamp(145px, 24dvh, 185px);
+    }
+
+    .zone-editor-dialog:not(.associations-only) .safe-zone-details {
+        gap: 8px;
+    }
+
+    .zone-editor-dialog .safe-zone-fields input[type="text"] {
+        margin-top: 6px;
+        padding: 10px;
+    }
+
+    .zone-editor-dialog .safe-zone-fields input[type="range"] {
+        margin: 6px 0;
+    }
+
+    .zone-editor-dialog > p {
+        font-size: 13px;
     }
 
     .safe-zone-dialog-actions button {
@@ -4057,7 +4096,8 @@ a.brand:focus-visible,
 
 /* Schedule dialog layout */
 
-.schedule-dialog[open] {
+.schedule-dialog[open],
+.zone-editor-dialog[open] {
     display: flex;
     flex-direction: column;
     box-sizing: border-box;
@@ -4069,12 +4109,15 @@ a.brand:focus-visible,
 }
 
 .schedule-dialog > h2,
-.schedule-dialog > p {
+.schedule-dialog > p,
+.zone-editor-dialog > h2,
+.zone-editor-dialog > p {
     flex-shrink: 0;
     margin: 0;
 }
 
-.schedule-dialog .schedule-form {
+.schedule-dialog .schedule-form,
+.zone-editor-dialog .safe-zone-form {
     display: flex;
     flex-direction: column;
     min-height: 0;
@@ -4082,7 +4125,8 @@ a.brand:focus-visible,
     gap: 10px;
 }
 
-.schedule-scroll-area {
+.schedule-scroll-area,
+.zone-editor-scroll-area {
     flex: 1 1 auto;
     min-height: 0;
     overflow-y: auto;
@@ -4090,7 +4134,8 @@ a.brand:focus-visible,
     padding: 4px;
 }
 
-.schedule-dialog .schedule-fields {
+.schedule-dialog .schedule-fields,
+.zone-editor-dialog .safe-zone-fields {
     margin-top: 0;
     gap: 10px;
 }
@@ -4104,7 +4149,9 @@ a.brand:focus-visible,
     gap: 8px;
 }
 
-.schedule-dialog .safe-zone-dialog-actions {
+.schedule-dialog .safe-zone-dialog-actions,
+.zone-editor-dialog .safe-zone-dialog-actions,
+.zone-editor-dialog .safe-zone-feedback {
     flex-shrink: 0;
     background: var(--surface);
 }
@@ -4160,7 +4207,8 @@ a.brand:focus-visible,
     border: 0;
 }
 
-.schedule-dialog [hidden] {
+.schedule-dialog [hidden],
+.zone-editor-dialog [hidden] {
     display: none;
 }
 
@@ -4790,4 +4838,22 @@ a.brand:focus-visible,
         grid-row: 1 / 3;
         font-size: 12px;
     }
+}
+
+
+/* Dashboard connection warning */
+
+.overview-connection-warning {
+    margin: 0;
+    padding: 12px 16px;
+    border: 1px solid var(--border);
+    border-left: 4px solid #e6ad42;
+    border-radius: 10px;
+    background: rgba(230, 173, 66, 0.1);
+    line-height: 1.5;
+    font-size: 13px;
+}
+
+.overview-connection-warning[hidden] {
+    display: none;
 }

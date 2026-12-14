@@ -22,7 +22,7 @@ export default function render(child, events = [], zones = [], handlers = {}, in
     if (!child) {
         page.append(
             back,
-            element("p", "muted", "M3GAN cannot find this child.")
+            element("p", "muted", "Child not found.")
         );
         return;
     }
@@ -109,6 +109,7 @@ export default function render(child, events = [], zones = [], handlers = {}, in
     simulationFeedback.setAttribute("role", "status");
 
     let simulationPending = false;
+    let simulationFeedbackTimer;
 
     function updateSimulationControls() {
         destination.disabled = simulationPending;
@@ -121,12 +122,18 @@ export default function render(child, events = [], zones = [], handlers = {}, in
     async function runSimulationAction(action, successMessage) {
         if (simulationPending) return;
 
+        clearTimeout(simulationFeedbackTimer);
+        simulationFeedback.textContent = "";
         simulationPending = true;
         updateSimulationControls();
 
         try {
             await action();
             simulationFeedback.textContent = successMessage;
+
+            simulationFeedbackTimer = setTimeout(() => {
+                simulationFeedback.textContent = "";
+            }, 4000);
         } catch (error) {
             simulationFeedback.textContent =
                 error.status === 409
@@ -190,30 +197,31 @@ export default function render(child, events = [], zones = [], handlers = {}, in
         simulateButton.type = "button";
 
         simulateButton.append(
-            element("span", "sos-label-mobile", "SOS"),
+            element("span", "sos-label-mobile", "Test SOS"),
             element("span", "sos-label-desktop", "Simulate SOS")
         );
 
-        const demoHint = element(
-            "p", "muted", "Demo only"
-        );
-
-        const feedback = demoHint;
+        const feedback = element("p", "muted");
+        let sosFeedbackTimer;
         feedback.setAttribute("role", "status");
 
         sosPanel = element("div", "location-sos");
 
-        simulateButton.setAttribute("aria-label", "Simulate SOS");
-        demoHint.title = "No real emergency request is sent.";
+        simulateButton.setAttribute(
+            "aria-label",
+            "Simulate SOS. No emergency services are contacted."
+        );
+        simulateButton.title = "No emergency services are contacted.";
 
-        sosPanel.append(simulateButton, demoHint);
+        sosPanel.append(simulateButton, feedback);
         heading.append(sosPanel);
 
         simulateButton.addEventListener("click", async () => {
             sosPending = true;
             sosRevision++;
             simulateButton.disabled = true;
-            feedback.textContent = "Demo: sending...";
+            clearTimeout(sosFeedbackTimer);
+            feedback.textContent = "Creating test alert...";
 
             try {
                 const { event, updatedChild } = await handlers.onSimulateSOS();
@@ -239,14 +247,18 @@ export default function render(child, events = [], zones = [], handlers = {}, in
 
                 const nextTimeline = createTimeline(activityEvents);
 
-                feedback.textContent = "Demo: SOS sent";
+                feedback.textContent = "Test alert recorded.";
+
+                sosFeedbackTimer = setTimeout(() => {
+                    feedback.textContent = "";
+                }, 4000);
 
                 timeline.replaceWith(nextTimeline);
                 timeline = nextTimeline;
                 syncSOSLayout();
 
             } catch (error) {
-                feedback.textContent = "Demo: try again";
+                feedback.textContent = "Unable to create test alert. Try again.";
                 console.error(error);
             } finally {
                 sosPending = false;
@@ -314,6 +326,16 @@ export default function render(child, events = [], zones = [], handlers = {}, in
 
     page.append(content);
 
+    const refreshNotice = element(
+        "p",
+        "overview-connection-warning",
+        "Updates unavailable. Location and journey information may be out of date."
+    );
+
+    refreshNotice.setAttribute("role", "status");
+    refreshNotice.hidden = true;
+    content.before(refreshNotice);
+
     const pagePath = location.pathname;
     let refreshTimer;
     let refreshFailed = false;
@@ -367,6 +389,9 @@ export default function render(child, events = [], zones = [], handlers = {}, in
                     displayedChild = updatedChild;
                     journeys.update(updatedJourneys);
 
+                    refreshFailed = false;
+                    refreshNotice.hidden = true;
+
                     if (JSON.stringify(activityEvents) !==
                         JSON.stringify(updatedEvents)) {
                         activityEvents.splice(
@@ -381,13 +406,17 @@ export default function render(child, events = [], zones = [], handlers = {}, in
                 }
             }
 
-            refreshFailed = false;
+
 
         } catch (error) {
             if (!refreshFailed && isActive()) {
                 console.error("Location refresh failed:", error);
             }
             refreshFailed = true;
+
+            if (isActive()) {
+                refreshNotice.hidden = false;
+            }
 
         } finally {
             if (isActive()) {
@@ -412,7 +441,7 @@ export default function render(child, events = [], zones = [], handlers = {}, in
     observer.observe(main, { childList: true });
 
     if (!Number.isFinite(child.lat) || !Number.isFinite(child.lng)) {
-        mapBox.textContent = "No tracker position yet.";
+        mapBox.textContent = "No location data available.";
         hint.textContent = "Location unavailable.";
         return;
     }
@@ -425,7 +454,7 @@ export default function render(child, events = [], zones = [], handlers = {}, in
         });
 
         if (!map) {
-            hint.textContent = "Map unavailable.";
+            hint.textContent = "Map temporarily unavailable.";
             return;
         }
 
@@ -486,7 +515,7 @@ export default function render(child, events = [], zones = [], handlers = {}, in
 
 
     } catch (error) {
-        mapBox.textContent = "Map unavailable.";
+        mapBox.textContent = "Map temporarily unavailable.";
         hint.textContent = "Location unavailable.";
         moveButton.disabled = true;
         console.error(error);
@@ -510,7 +539,7 @@ function createJourneyPanels() {
 
             if (!active) {
                 current.append(element("p", "muted", active === null
-                    ? "No active journey." : "Journey unavailable."));
+                    ? "No active journey." : "Journey information unavailable."));
             } else {
                 current.append(
                     element("strong", "", active.from + " → " + active.to),
@@ -539,7 +568,7 @@ function createJourneyPanels() {
 
         if (!Array.isArray(trips) || !trips.length) {
             history.append(element("p", "muted", Array.isArray(trips)
-                ? "No completed journeys." : "History unavailable."));
+                ? "No completed journeys." : "Journey history unavailable."));
             return;
         }
 
@@ -572,7 +601,7 @@ function createTimeline(events) {
     const panel = element("div", "location-timeline location-activity-events");
 
     if (!events.length) {
-        panel.append(element("p", "muted", "No events yet."));
+        panel.append(element("p", "muted", "No recent activity."));
         return panel;
     }
 

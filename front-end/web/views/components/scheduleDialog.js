@@ -90,12 +90,6 @@ export function createScheduleDialog({
 
     dialog.setAttribute("aria-labelledby", title.id);
 
-    const description = element(
-        "p",
-        "muted",
-        "Plan a recurring journey between safe zones."
-    );
-
     const form = element("form", "schedule-form");
     const fields = element("fieldset", "schedule-fields");
 
@@ -370,7 +364,7 @@ export function createScheduleDialog({
 
     form.append(scrollArea, feedback, actions);
 
-    dialog.append(title, description, form);
+    dialog.append(title, form);
 
     let editingRoute = null;
     let quickEdit = null;
@@ -448,8 +442,6 @@ export function createScheduleDialog({
 
             title.textContent = "Edit " + dayName + " departure";
 
-            description.textContent = "Change the departure time.";
-
             quickSummary.textContent =
                 (person?.name ?? "Child") + " · " +
                 (origin?.name ?? "Unknown") + " → " +
@@ -462,8 +454,6 @@ export function createScheduleDialog({
                 ? "Edit weekly schedule"
                 : "Add schedule";
 
-            description.textContent =
-                "Plan a recurring journey between safe zones.";
         }
 
         save.textContent = route
@@ -559,7 +549,7 @@ export function createScheduleDialog({
 
         if (data.schedule.some(entry => !entry.days.length)) {
             showError(
-                "Select at least one weekday for each time."
+                "Select at least one day for each departure time."
             );
             return;
         }
@@ -601,7 +591,7 @@ export function createScheduleDialog({
 
         } catch (error) {
             showError(
-                error.message || "Could not save schedule."
+                error.message || "Unable to save schedule. Please try again."
             );
         } finally {
             busy = false;

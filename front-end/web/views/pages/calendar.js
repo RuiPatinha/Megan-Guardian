@@ -431,7 +431,7 @@ export default function render(
 
             } catch (error) {
                 deleteFeedback.textContent =
-                    error.message || "Could not delete departure.";
+                    error.message || "Unable to delete. Please try again.";
 
                 deleteFeedback.hidden = false;
             } finally {
@@ -762,7 +762,7 @@ export default function render(
                 element(
                     "p",
                     "muted calendar-empty",
-                    "No scheduled trips for this day."
+                    "No scheduled journeys."
                 )
             );
         }

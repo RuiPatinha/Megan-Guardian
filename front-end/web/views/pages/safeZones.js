@@ -212,7 +212,7 @@ export default function render(zones = [], children = [], handlers = {}) {
 
             } catch (error) {
                 deleteFeedback.textContent =
-                    error.message || "Could not delete zone.";
+                    "Unable to delete the zone. Please try again.";
 
                 deleteFeedback.hidden = false;
             } finally {
@@ -248,7 +248,7 @@ export default function render(zones = [], children = [], handlers = {}) {
 
         deleteMessage.textContent =
             'Are you sure you want to delete "' + zone.name +
-            '"? Its child assignments will also be removed.';
+            '"? Associated routes will also be deleted. Child assignments will be removed. This action cannot be undone.';
 
         deleteFeedback.hidden = true;
         deleteDialog.showModal();
@@ -346,7 +346,7 @@ export default function render(zones = [], children = [], handlers = {}) {
 
             if (!activeMap) {
                 mapFailed = true;
-                hint.textContent = "Map unavailable.";
+                hint.textContent = "Map temporarily unavailable.";
                 return;
             }
 
@@ -387,7 +387,7 @@ export default function render(zones = [], children = [], handlers = {}) {
             }
         } catch (error) {
             mapFailed = true;
-            hint.textContent = "Map unavailable.";
+            hint.textContent = "Map temporarily unavailable.";
             console.error(error);
         }
     }
@@ -425,7 +425,7 @@ export default function render(zones = [], children = [], handlers = {}) {
     }
 
     if (!zones.length) {
-        list.append(element("p", "muted", "No safe zones yet."));
+        list.append(element("p", "muted", "No safe zones added yet."));
     }
 
     allButton.disabled = !validZones.length;
