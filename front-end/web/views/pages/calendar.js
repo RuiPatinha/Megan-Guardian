@@ -294,7 +294,7 @@ export default function render(
         "div", "safe-zone-dialog-actions"
     );
 
-    detailActions.append(closeDetails, editSchedule);
+    detailActions.append(editSchedule, closeDetails);
 
     const deleteDialog = element(
         "dialog", "panel safe-zone-dialog calendar-detail-dialog"
@@ -489,7 +489,7 @@ export default function render(
         "div", "safe-zone-dialog-actions"
     );
 
-    deleteActions.append(cancelDelete, confirmDelete);
+    deleteActions.append(confirmDelete, cancelDelete);
 
     deleteDialog.append(
         deleteTitle,

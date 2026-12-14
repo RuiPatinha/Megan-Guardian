@@ -163,7 +163,7 @@ export function createZoneDialog({
 
     save.type = "submit";
 
-    actions.append(cancel, save);
+    actions.append(save, cancel);
     form.append(fields, feedback, actions);
 
     dialog.append(title, description, form);

@@ -8,7 +8,7 @@ function element(tag, className = "", text = "") {
     return node;
 }
 
-export default function render(child, events = [], zones = [], handlers = {}) {
+export default function render(child, events = [], zones = [], handlers = {}, initialJourneys = {}) {
     const main = clearMain();
 
     const page = element("div", "child-location-page");
@@ -45,11 +45,15 @@ export default function render(child, events = [], zones = [], handlers = {}) {
         statusBadge
     );
 
-    identity.append(
-        name,
-        element("p", "location-description", child.location ?? "Unknown"),
-        element("p", "muted", `Updated at ${formatUpdatedAt(child.updatedAt)}`)
+    const locationDescription = element(
+        "p", "location-description", child.location ?? "Unknown"
     );
+
+    const updatedAt = element(
+        "p", "muted", `Updated at ${formatUpdatedAt(child.updatedAt)}`
+    );
+
+    identity.append(name, locationDescription, updatedAt);
 
     heading.append(back, identity);
 
@@ -77,31 +81,139 @@ export default function render(child, events = [], zones = [], handlers = {}) {
 
     mapPanel.append(toolbar, mapBox, hint);
 
+    const simulationControls = element("div", "location-simulation");
+
+    const destinationLabel = element("label", "", "Destination");
+    const destination = element("select", "simulation-destination");
+
+    const placeholder = element("option", "", "Select destination");
+    placeholder.value = "";
+    destination.append(placeholder);
+
+    for (const zone of zones) {
+        const option = element("option", "", zone.name);
+        option.value = zone.id;
+        destination.append(option);
+    }
+
+    destinationLabel.append(destination);
+
+    const startButton = element("button", "btn btn-primary", "Start simulation");
+    startButton.type = "button";
+    startButton.disabled = true;
+
+    const stopButton = element("button", "btn", "Stop simulation");
+    stopButton.type = "button";
+
+    const simulationFeedback = element("p", "muted");
+    simulationFeedback.setAttribute("role", "status");
+
+    let simulationPending = false;
+
+    function updateSimulationControls() {
+        destination.disabled = simulationPending;
+        startButton.disabled = simulationPending || !destination.value;
+        stopButton.disabled = simulationPending;
+    }
+
+    destination.addEventListener("change", updateSimulationControls);
+
+    async function runSimulationAction(action, successMessage) {
+        if (simulationPending) return;
+
+        simulationPending = true;
+        updateSimulationControls();
+
+        try {
+            await action();
+            simulationFeedback.textContent = successMessage;
+        } catch (error) {
+            simulationFeedback.textContent =
+                error.status === 409
+                    ? "A simulation is already running."
+                    : error.status === 404
+                        ? "Child, destination or active simulation not found."
+                        : "Simulation request failed. Try again.";
+
+            console.error(error);
+        } finally {
+            simulationPending = false;
+            updateSimulationControls();
+        }
+    }
+
+    startButton.addEventListener("click", () => {
+        if (!destination.value) return;
+
+        runSimulationAction(
+            () => handlers.onStartSimulation(Number(destination.value)),
+            "Simulation started."
+        );
+    });
+
+    stopButton.addEventListener("click", () => {
+        runSimulationAction(
+            () => handlers.onStopSimulation(),
+            "Simulation stopped."
+        );
+    });
+
+    const simulationTitle = element("p");
+    simulationTitle.append(element("strong", "", "Journey simulation"));
+
+    simulationControls.append(
+        simulationTitle,
+        destinationLabel,
+        startButton,
+        stopButton,
+        simulationFeedback
+    );
+
+    const journeys = createJourneyPanels();
+    journeys.update(initialJourneys);
+    mapPanel.append(journeys.current, simulationControls);
+
     let activeMap = null;
     const activityEvents = [...events];
     let timeline = createTimeline(activityEvents);
+    let sosPending = false;
+    let sosRevision = 0;
+    let displayedChild = child;
+
+    let sosPanel = null;
 
     if (typeof handlers.onSimulateSOS === "function") {
         const simulateButton = element(
-            "button", "btn btn-danger", "Simulate SOS"
+            "button", "btn btn-danger"
         );
 
         simulateButton.type = "button";
 
-        const demoHint = element(
-            "p", "muted", "Demo only. No real emergency request is sent."
+        simulateButton.append(
+            element("span", "sos-label-mobile", "SOS"),
+            element("span", "sos-label-desktop", "Simulate SOS")
         );
 
-        const feedback = element("p", "muted");
-        feedback.setAttribute("role", "status");
-        feedback.hidden = true;
+        const demoHint = element(
+            "p", "muted", "Demo only"
+        );
 
-        timeline.append(simulateButton, demoHint, feedback);
+        const feedback = demoHint;
+        feedback.setAttribute("role", "status");
+
+        sosPanel = element("div", "location-sos");
+
+        simulateButton.setAttribute("aria-label", "Simulate SOS");
+        demoHint.title = "No real emergency request is sent.";
+
+        sosPanel.append(simulateButton, demoHint);
+        heading.append(sosPanel);
 
         simulateButton.addEventListener("click", async () => {
+            sosPending = true;
+            sosRevision++;
             simulateButton.disabled = true;
-            feedback.hidden = false;
-            feedback.textContent = "Creating simulated SOS...";
+            feedback.textContent = "Demo: sending...";
 
             try {
                 const { event, updatedChild } = await handlers.onSimulateSOS();
@@ -121,34 +233,183 @@ export default function render(child, events = [], zones = [], handlers = {}) {
                     activeMap?.updateChildStatus(updatedChild);
                 }
 
-                activityEvents.push(event);
-
-                activityEvents.sort((a, b) =>
-                    b.time.localeCompare(a.time) || b.id - a.id
-                );
+                if (!activityEvents.some(item => item.id === event.id)) {
+                    activityEvents.unshift(event);
+                }
 
                 const nextTimeline = createTimeline(activityEvents);
 
-                feedback.textContent = "Simulated SOS created.";
-
-                nextTimeline.append(
-                    simulateButton, demoHint, feedback
-                );
+                feedback.textContent = "Demo: SOS sent";
 
                 timeline.replaceWith(nextTimeline);
                 timeline = nextTimeline;
+                syncSOSLayout();
 
             } catch (error) {
-                feedback.textContent = "Could not create SOS. Try again.";
+                feedback.textContent = "Demo: try again";
                 console.error(error);
             } finally {
+                sosPending = false;
                 simulateButton.disabled = false;
             }
         });
     }
 
-    content.append(mapPanel, timeline);
-    page.append(heading, content);
+    const activityColumn = element("div", "location-side-column");
+    const activityPanel = element("section", "panel location-timeline location-activity-panel");
+    const switches = element("div", "location-history-switch");
+
+    switches.setAttribute("role", "group");
+    switches.setAttribute("aria-label", "History view");
+
+    const activityButton = element("button", "btn", "Activity");
+    const journeysButton = element("button", "btn", "Journeys");
+
+    activityButton.type = journeysButton.type = "button";
+
+    let showJourneys = false;
+
+    function syncHistoryView() {
+        timeline.hidden = showJourneys;
+        journeys.history.hidden = !showJourneys;
+
+        activityButton.setAttribute("aria-pressed", String(!showJourneys));
+        journeysButton.setAttribute("aria-pressed", String(showJourneys));
+    }
+
+    activityButton.addEventListener("click", () => {
+        showJourneys = false;
+        syncHistoryView();
+    });
+
+    journeysButton.addEventListener("click", () => {
+        showJourneys = true;
+        syncHistoryView();
+    });
+
+    switches.append(activityButton, journeysButton);
+    activityPanel.append(switches, timeline, journeys.history);
+    activityColumn.append(activityPanel);
+
+    content.append(mapPanel, activityColumn);
+
+    const mobileLayout = window.matchMedia("(max-width: 760px)");
+
+    function syncSOSLayout() {
+        syncHistoryView();
+        if (!sosPanel) return;
+
+        const target = mobileLayout.matches
+            ? heading
+            : activityPanel;
+
+        if (sosPanel.parentElement !== target) {
+            target.append(sosPanel);
+        }
+    }
+
+    syncSOSLayout();
+    mobileLayout.addEventListener("change", syncSOSLayout);
+    page.append(heading);
+
+    page.append(content);
+
+    const pagePath = location.pathname;
+    let refreshTimer;
+    let refreshFailed = false;
+
+    function isActive() {
+        return page.isConnected && location.pathname === pagePath;
+    }
+
+    async function refreshLocation() {
+        if (!isActive()) return;
+
+        try {
+            if (!sosPending) {
+                const revision = sosRevision;
+                const { updatedChild, updatedEvents, journeys: updatedJourneys } =
+                    await handlers.onRefresh();
+
+                if (!isActive()) return;
+
+                if (!sosPending && revision === sosRevision && updatedChild) {
+                    const status = statusInfo(
+                        updatedChild.status, updatedChild
+                    );
+
+                    heading.className =
+                        "location-heading " + status.className;
+
+                    statusBadge.textContent = status.label;
+
+                    locationDescription.textContent =
+                        updatedChild.location ?? "Unknown";
+
+                    updatedAt.textContent =
+                        "Updated at " + formatUpdatedAt(updatedChild.updatedAt);
+
+                    activeMap?.updateChildPosition(updatedChild);
+
+                    const moved =
+                        displayedChild.lat !== updatedChild.lat ||
+                        displayedChild.lng !== updatedChild.lng;
+
+                    if (activeMap && moved &&
+                        !activeMap.dragging.enabled() &&
+                        Number.isFinite(updatedChild.lat) &&
+                        Number.isFinite(updatedChild.lng)) {
+                        activeMap.panTo([
+                            updatedChild.lat, updatedChild.lng
+                        ]);
+                    }
+
+                    displayedChild = updatedChild;
+                    journeys.update(updatedJourneys);
+
+                    if (JSON.stringify(activityEvents) !==
+                        JSON.stringify(updatedEvents)) {
+                        activityEvents.splice(
+                            0, activityEvents.length, ...updatedEvents
+                        );
+
+                        const nextTimeline = createTimeline(activityEvents);
+                        timeline.replaceWith(nextTimeline);
+                        timeline = nextTimeline;
+                        syncSOSLayout();
+                    }
+                }
+            }
+
+            refreshFailed = false;
+
+        } catch (error) {
+            if (!refreshFailed && isActive()) {
+                console.error("Location refresh failed:", error);
+            }
+            refreshFailed = true;
+
+        } finally {
+            if (isActive()) {
+                refreshTimer = setTimeout(refreshLocation, 2000);
+            }
+        }
+    }
+
+    if (typeof handlers.onRefresh === "function") {
+        refreshTimer = setTimeout(refreshLocation, 2000);
+    }
+
+    const observer = new MutationObserver(() => {
+        if (page.isConnected) return;
+
+        observer.disconnect();
+        mobileLayout.removeEventListener("change", syncSOSLayout);
+        clearTimeout(refreshTimer);
+        activeMap?.remove();
+    });
+
+    observer.observe(main, { childList: true });
 
     if (!Number.isFinite(child.lat) || !Number.isFinite(child.lng)) {
         mapBox.textContent = "No tracker position yet.";
@@ -222,14 +483,7 @@ export default function render(child, events = [], zones = [], handlers = {}) {
             mapBox.classList.toggle("map-locked", !unlocked);
         });
 
-        const observer = new MutationObserver(() => {
-            if (page.isConnected) return;
 
-            observer.disconnect();
-            map.remove();
-        });
-
-        observer.observe(main, { childList: true });
 
     } catch (error) {
         mapBox.textContent = "Map unavailable.";
@@ -239,17 +493,90 @@ export default function render(child, events = [], zones = [], handlers = {}) {
     }
 }
 
-function createTimeline(events) {
-    const panel = element("section", "panel location-timeline");
+function createJourneyPanels() {
+    const current = element("section", "location-journey");
+    const history = element("section", "location-journey-history");
+    let previousActive;
+    let previousHistory;
 
-    panel.append(element("h2", "", "Today's activity"));
+    function update({ active, history: trips } = {}) {
+        const activeKey = JSON.stringify(active) ?? "unavailable";
+        const historyKey = JSON.stringify(trips) ?? "unavailable";
+
+        if (activeKey !== previousActive) {
+            previousActive = activeKey;
+            current.hidden = active === null;
+            current.replaceChildren(element("h2", "", "Current journey"));
+
+            if (!active) {
+                current.append(element("p", "muted", active === null
+                    ? "No active journey." : "Journey unavailable."));
+            } else {
+                current.append(
+                    element("strong", "", active.from + " → " + active.to),
+                    element("p", "muted", "Left " + (active.leftAt ?? "—") +
+                        " · ETA " + (active.eta ?? "—"))
+                );
+                if (Number.isFinite(active.progress)) {
+                    const progress = element("progress");
+                    progress.max = 100;
+                    progress.value = Math.max(0, Math.min(100, active.progress));
+                    progress.setAttribute("aria-label", "Journey time progress");
+                    current.append(progress);
+                }
+                if (Number.isFinite(active.minutesLeft)) {
+                    current.append(element("p", "muted",
+                        active.minutesLeft > 0
+                            ? active.minutesLeft + " min remaining (estimated)"
+                            : "Estimated arrival time reached"));
+                }
+            }
+        }
+
+        if (historyKey === previousHistory) return;
+        previousHistory = historyKey;
+        history.replaceChildren();
+
+        if (!Array.isArray(trips) || !trips.length) {
+            history.append(element("p", "muted", Array.isArray(trips)
+                ? "No completed journeys." : "History unavailable."));
+            return;
+        }
+
+        const list = element("div", "location-journey-list");
+
+        for (const trip of trips) {
+            const label = trip.result
+                ? trip.result.charAt(0).toUpperCase() + trip.result.slice(1)
+                : "Not classified";
+
+            const row = element("div", "location-journey-row");
+
+            row.append(
+                element("strong", "", trip.from + " → " + trip.to),
+                element("span", "muted", trip.day + " · " + trip.minutes + " min"),
+                element("span", "journey-result " +
+                    (trip.result === "early" ? "is-early" :
+                        trip.result === "late" ? "is-late" : ""), label)
+            );
+
+            list.append(row);
+        }
+        history.append(list);
+    }
+
+    return { current, history, update };
+}
+
+function createTimeline(events) {
+    const panel = element("div", "location-timeline location-activity-events");
 
     if (!events.length) {
         panel.append(element("p", "muted", "No events yet."));
         return panel;
     }
 
-    for (const event of events) {
+    for (const event of events.slice(0, 10)) {
         const info = eventInfo(event);
 
         const row = element(

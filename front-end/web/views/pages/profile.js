@@ -47,13 +47,13 @@ export default function render(profile, handlers) {
                         Edit profile
                     </button>
 
-                    <button type="button" class="btn profile-cancel" hidden>
-                        Cancel
-                    </button>
-
                     <button type="submit"
                             class="btn safe-zones-add profile-save" hidden>
                         Save changes
+                    </button>
+
+                    <button type="button" class="btn profile-cancel" hidden>
+                        Cancel
                     </button>
                 </div>
             </form>

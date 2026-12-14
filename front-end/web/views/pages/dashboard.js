@@ -59,9 +59,7 @@ function collectEvents(activity) {
     }
 
     return items.sort((a, b) =>
-        String(b.event.time ?? "").localeCompare(
-            String(a.event.time ?? "")
-        )
+        Number(b.event.id) - Number(a.event.id)
     );
 }
 
@@ -82,16 +80,18 @@ export default function render(children = [], handlers = {}, data = {}) {
     }
 
     const activity = data.familyActivity ?? [];
-    const events = collectEvents(activity);
-    const incomplete = activity.some(item => item.events === null);
+    let events = collectEvents(activity);
+    let incomplete = activity.some(item => item.events === null);
+    let markingRead = false;
+    let revision = 0;
 
-    const getNotices = () => events.filter(item =>
-        needsAttention(item.event)
-    );
+    const getNotices = () => [
+        ...events.filter(item => needsAttention(item.event)),
+        ...children.filter(child => child.status === "LATE")
+            .map(child => ({ child, event: null }))
+    ];
 
-    const getHistory = () => events.filter(item =>
-        !needsAttention(item.event)
-    );
+    const getHistory = () => events.slice(0, 5);
 
     let alertsPanel = createAlerts(
         getNotices(), incomplete, handlers, markAsRead
@@ -100,6 +100,17 @@ export default function render(children = [], handlers = {}, data = {}) {
     let historyPanel;
 
     async function markAsRead(event) {
+        if (markingRead) return;
+        markingRead = true;
+        revision++;
+        try {
+            await applyMarkAsRead(event);
+        } finally {
+            markingRead = false;
+        }
+    }
+
+    async function applyMarkAsRead(event) {
         const updatedEvent = await handlers.onMarkAsRead(event.id);
 
         if (updatedEvent?.read !== true) {
@@ -122,6 +133,39 @@ export default function render(children = [], handlers = {}, data = {}) {
 
         alertsPanel = nextAlerts;
         historyPanel = nextHistory;
+
+        try {
+            const updatedChild =
+                await handlers.onRefreshChild(event.childId);
+
+            if (!page.isConnected || !updatedChild) return;
+
+            const child = children.find(
+                item => item.id === updatedChild.id
+            );
+
+            if (!child) return;
+
+            Object.assign(child, updatedChild);
+
+            const previousRow = familyRows.get(child.id);
+            const nextRow = createFamilyMember(child, handlers);
+
+            previousRow.replaceWith(nextRow);
+            familyRows.set(child.id, nextRow);
+
+            refreshMapChild(child);
+
+            const refreshedAlerts = createAlerts(
+                getNotices(), incomplete, handlers, markAsRead
+            );
+
+            alertsPanel.replaceWith(refreshedAlerts);
+            alertsPanel = refreshedAlerts;
+
+        } catch (error) {
+            console.error("Child status refresh failed:", error);
+        }
     }
 
     page.append(alertsPanel);
@@ -138,8 +182,12 @@ export default function render(children = [], handlers = {}, data = {}) {
 
     family.append(familyHeading);
 
+    const familyRows = new Map();
+
     for (const child of children) {
-        family.append(createFamilyMember(child, handlers));
+        const row = createFamilyMember(child, handlers);
+        familyRows.set(child.id, row);
+        family.append(row);
     }
 
     const mapPanel = element("section", "panel overview-map-panel");
@@ -158,7 +206,124 @@ export default function render(children = [], handlers = {}, data = {}) {
     historyPanel = createActivity(getHistory(), incomplete);
     page.append(historyPanel);
 
-    setupFamilyMap(main, page, mapBox, children, data.zones ?? []);
+    const refreshMapChild = setupFamilyMap(
+        main, page, mapBox, children, data.zones ?? []
+    );
+
+    let refreshTimer;
+    const refreshNotice = element("p", "muted",
+        "Dashboard update failed. Showing last known data.");
+    refreshNotice.hidden = true;
+    page.insertBefore(refreshNotice, alertsPanel);
+
+    const isActive = () => page.isConnected && location.pathname === "/";
+
+    const signature = items => JSON.stringify(items.map(({ child, event }) =>
+        [child.id, child.name, child.avatarId, event]
+    ));
+
+    const rowSignature = child => JSON.stringify([
+        child.name, child.avatarId, child.status,
+        child.location, hasPosition(child)
+    ]);
+
+    const mapSignature = child => JSON.stringify([
+        child.id, child.name, hasPosition(child)
+    ]);
+
+    async function refreshDashboard() {
+        if (!isActive()) return;
+        const startedRevision = revision;
+
+        try {
+            if (markingRead) return;
+
+            const snapshot = await handlers.onRefresh();
+
+            if (!isActive() || markingRead || revision !== startedRevision) return;
+
+            const nextChildren = snapshot.map(item => item.child);
+
+            // Rebuild only when the marker roster changes.
+            if (children.map(mapSignature).join() !== nextChildren.map(mapSignature).join()) {
+                render(nextChildren, handlers, {
+                    ...data, familyActivity: snapshot
+                });
+                return;
+            }
+
+            const oldNotices = signature(getNotices());
+            const oldHistory = signature(getHistory());
+            const oldIncomplete = incomplete;
+            const oldEvents = events;
+
+            const nextActivity = snapshot.map(item => {
+                const child = children.find(child => child.id === item.child.id);
+                const before = rowSignature(child);
+
+                Object.assign(child, item.child);
+
+                if (before !== rowSignature(child)) {
+                    const row = createFamilyMember(child, handlers);
+                    familyRows.get(child.id).replaceWith(row);
+                    familyRows.set(child.id, row);
+                }
+
+                refreshMapChild(child);
+
+                return {
+                    child,
+                    events: item.events ?? oldEvents.filter(
+                        entry => entry.child.id === child.id
+                    ).map(entry => entry.event)
+                };
+            });
+
+            events = collectEvents(nextActivity);
+            incomplete = snapshot.some(item => item.events === null);
+            refreshNotice.hidden = true;
+
+            if (oldNotices !== signature(getNotices()) || oldIncomplete !== incomplete) {
+                const next = createAlerts(
+                    getNotices(), incomplete, handlers, markAsRead
+                );
+                alertsPanel.replaceWith(next);
+                alertsPanel = next;
+            }
+
+            if (oldHistory !== signature(getHistory()) || oldIncomplete !== incomplete) {
+                const next = createActivity(getHistory(), incomplete);
+                historyPanel.replaceWith(next);
+                historyPanel = next;
+            }
+
+        } catch (error) {
+            if (isActive() && !markingRead && revision === startedRevision) {
+                if (refreshNotice.hidden) {
+                    console.error("Dashboard refresh failed:", error);
+                }
+                refreshNotice.hidden = false;
+            }
+
+        } finally {
+            if (isActive()) {
+                refreshTimer = setTimeout(refreshDashboard, 2000);
+            }
+        }
+    }
+
+    if (typeof handlers.onRefresh === "function") {
+        refreshTimer = setTimeout(refreshDashboard, 2000);
+    }
+
+    const observer = new MutationObserver(() => {
+        if (page.isConnected) return;
+
+        observer.disconnect();
+        clearTimeout(refreshTimer);
+    });
+
+    observer.observe(main, { childList: true });
 }
 
 function createFamilyMember(child, handlers) {
@@ -213,12 +378,12 @@ function createAlerts(items, incomplete, handlers, onMarkAsRead) {
     panel.append(heading);
 
     items.sort((a, b) =>
-        Number(b.event.type === "ALERT") -
-        Number(a.event.type === "ALERT")
+        Number(b.event?.type === "ALERT") -
+        Number(a.event?.type === "ALERT")
     );
 
     for (const { child, event } of items) {
-        const critical = event.type === "ALERT";
+        const critical = event?.type === "ALERT";
 
         const row = element(
             "div",
@@ -233,7 +398,7 @@ function createAlerts(items, incomplete, handlers, onMarkAsRead) {
             element("span", "atlas-notice-level",
                 critical ? "SOS alert" : "Warning"),
             element("strong", "",
-                `${child.name} · ${eventText(event)}`)
+                `${child.name} · ${event ? eventText(event) : "Journey delayed"}`)
         );
 
         const actions = element("div", "overview-notice-actions");
@@ -246,7 +411,7 @@ function createAlerts(items, incomplete, handlers, onMarkAsRead) {
 
         actions.append(locationButton);
 
-        if (event.id != null && typeof handlers.onMarkAsRead === "function") {
+        if (event?.id != null && typeof handlers.onMarkAsRead === "function") {
             const readButton = element(
                 "button", "btn overview-mark-read", "Mark as read"
             );
@@ -279,7 +444,7 @@ function createAlerts(items, incomplete, handlers, onMarkAsRead) {
         row.append(
             avatar,
             content,
-            element("span", "overview-time", event.time ?? ""),
+            element("span", "overview-time", event?.time ?? ""),
             actions
         );
 
@@ -311,9 +476,18 @@ function createActivity(items, incomplete) {
     panel.append(element("h2", "", "Recent activity"));
 
     for (const { child, event } of items) {
-        const row = element("div", "overview-event");
+        const eventClass = event.type === "ALERT"
+            ? "location-event-alert"
+            : event.type === "ARRIVED"
+                ? event.late ? "status-late" : "status-safe"
+                : "";
+
+        const row = element(
+            "div", `overview-event location-event ${eventClass}`
+        );
 
         row.append(
+            element("span", "location-event-dot"),
             element("span", "overview-time", event.time ?? ""),
             element("strong", "overview-event-name", child.name),
             element("span", "overview-event-text", eventText(event))
@@ -416,4 +590,6 @@ function setupFamilyMap(main, page, container, children, zones) {
     observer.observe(main, { childList: true });
 
     syncMap();
+
+    return child => map?.updateChildPosition(child);
 }

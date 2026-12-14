@@ -20,5 +20,6 @@ export async function apiRequest(path, options = {}) {
         return null
     }
 
-    return response.json()
+    const body = await response.text()
+    return body === "" ? null : JSON.parse(body)
 }

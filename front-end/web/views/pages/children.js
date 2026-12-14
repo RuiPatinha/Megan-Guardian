@@ -148,12 +148,86 @@ export default function render(children = [], handlers = {}) {
         grid.append(tableHeader);
     }
 
+    const childCards = new Map();
+
     children.forEach(child => {
-        grid.append(createChildCard(child, handlers));
+        const card = createChildCard(child, handlers);
+        childCards.set(child.id, card);
+        grid.append(card);
     });
 
     page.append(toolbar, createAddChildForm(handlers), grid);
     main.append(page);
+
+    let refreshTimer;
+    let refreshFailed = false;
+
+    function isActive() {
+        return page.isConnected &&
+            location.pathname === "/children";
+    }
+
+    async function refreshChildren() {
+        if (!isActive()) return;
+
+        try {
+            const updatedChildren = await handlers.onRefresh();
+
+            if (!isActive()) return;
+
+            for (const child of updatedChildren) {
+                const card = childCards.get(child.id);
+                if (!card) continue;
+
+                const status = statusInfo(child.status, child);
+                const hasPosition =
+                    Number.isFinite(child.lat) &&
+                    Number.isFinite(child.lng);
+
+                card.className =
+                    "panel family-child-card " + status.className;
+
+                card.querySelector(".status-badge").textContent =
+                    status.label;
+
+                card.querySelector(".family-child-place").textContent =
+                    hasPosition
+                        ? child.location ?? "Unknown"
+                        : "No position yet";
+
+                card.querySelector(".family-child-updated").textContent =
+                    hasPosition
+                        ? formatUpdatedAt(child.updatedAt)
+                        : "—";
+            }
+
+            refreshFailed = false;
+
+        } catch (error) {
+            if (!refreshFailed && isActive()) {
+                console.error("Children refresh failed:", error);
+            }
+            refreshFailed = true;
+
+        } finally {
+            if (isActive()) {
+                refreshTimer = setTimeout(refreshChildren, 2000);
+            }
+        }
+    }
+
+    if (typeof handlers.onRefresh === "function") {
+        refreshTimer = setTimeout(refreshChildren, 2000);
+    }
+
+    const observer = new MutationObserver(() => {
+        if (page.isConnected) return;
+
+        observer.disconnect();
+        clearTimeout(refreshTimer);
+    });
+
+    observer.observe(main, { childList: true });
 }
 
 function createChildCard(child, handlers) {

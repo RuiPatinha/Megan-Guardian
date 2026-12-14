@@ -2,7 +2,17 @@ import render from "../views/pages/childrenLocation.js";
 import childrenService from "../services/childrenService.js";
 import eventsService from "../services/eventsService.js";
 import router from "../router.js";
-import zonesService from "../services/zonesServices.js";
+
+async function getJourneys(id) {
+    const [active, history] = await Promise.allSettled([
+        childrenService.getActiveTrip(id),
+        childrenService.getTrips(id)
+    ]);
+    return {
+        active: active.status === "fulfilled" ? active.value : undefined,
+        history: history.status === "fulfilled" ? history.value : undefined
+    };
+}
 
 export async function init() {
     const currentPath = location.pathname;
@@ -16,20 +26,35 @@ export async function init() {
             : [];
 
         const zones = child
-            ? (await zonesService.getZones()).filter(zone => zone.childIds.includes(child.id))
+            ? await childrenService.getChildZones(childId)
             : [];
+
+        const journeys = child ? await getJourneys(childId) : {};
 
         if (location.pathname !== currentPath) return;
 
         render(child, events, zones, {
             onBack: router.goBackFromChild,
+            onStartSimulation: (toZoneId) =>
+                childrenService.startSimulation(childId, toZoneId),
+
+            onStopSimulation: () =>
+                childrenService.stopSimulation(childId),
+
+            onRefresh: async () => {
+                const updatedChild = await childrenService.getChild(childId);
+                const updatedEvents = await childrenService.getChildEvents(childId);
+
+                const journeys = await getJourneys(childId);
+                return { updatedChild, updatedEvents, journeys };
+            },
             onSimulateSOS: async () => {
                 const event = await eventsService.simulateSOS(childId);
                 const updatedChild = await childrenService.getChild(childId);
 
                 return { event, updatedChild };
             }
-        });
+        }, journeys);
 
     } catch (error) {
         if (location.pathname !== currentPath) return;

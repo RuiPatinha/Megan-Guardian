@@ -40,7 +40,19 @@ export async function init() {
         render(children, {
             onViewMap: child => router.navigateTo(`/children/${child.id}`),
             onTrips: () => router.navigateTo("/calendar"),
-            onMarkAsRead: id => eventsService.markAsRead(id)
+            onMarkAsRead: id => eventsService.markAsRead(id),
+            onRefreshChild: id => childrenService.getChild(id),
+            onRefresh: async () => {
+                const children = await childrenService.getChildren();
+                const results = await Promise.allSettled(children.map(
+                    child => childrenService.getChildEvents(child.id)
+                ));
+                return children.map((child, index) => ({
+                    child,
+                    events: results[index].status === "fulfilled"
+                        ? results[index].value : null
+                }));
+            }
         }, {
             priority,
             events: priorityActivity ? priorityActivity.events : [],

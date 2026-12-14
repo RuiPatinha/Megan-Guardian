@@ -11,6 +11,7 @@ export async function init() {
             onUpdate: handleUpdate,
             onRemove: handleRemove,
             onOpen: handleOpen,
+            onRefresh: () => childrenService.getChildren(),
             onBack: () => router.navigateTo("/"),
         });
     } catch (error) {

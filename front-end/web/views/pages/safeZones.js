@@ -228,7 +228,7 @@ export default function render(zones = [], children = [], handlers = {}) {
         "div", "safe-zone-dialog-actions"
     );
 
-    deleteActions.append(cancelDelete, confirmDelete);
+    deleteActions.append(confirmDelete, cancelDelete);
 
     deleteDialog.append(
         deleteTitle,

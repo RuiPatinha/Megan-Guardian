@@ -272,7 +272,7 @@ export function createScheduleDialog({
         "safe-zone-dialog-actions"
     );
 
-    actions.append(cancel, save);
+    actions.append(save, cancel);
 
     const journeyDetails = element(
         "fieldset", "schedule-journey-details"
@@ -408,9 +408,7 @@ export function createScheduleDialog({
             "is-editing", isWeeklyEdit
         );
 
-        journeyDisclosure.open =
-            !isWeeklyEdit ||
-            !window.matchMedia("(max-width: 600px)").matches;
+        journeyDisclosure.open = !isWeeklyEdit;
 
         scheduleHeading.hidden = isQuick;
         addTime.hidden = isQuick;

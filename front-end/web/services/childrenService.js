@@ -40,11 +40,41 @@ async function getChildEvents(id) {
     return apiRequest(`/children/${id}/events`)
 }
 
+async function getChildZones(id) {
+    return apiRequest(`/children/${id}/zones`)
+}
+
+async function startSimulation(id, toZoneId) {
+    return apiRequest(`/children/${id}/simulation`, {
+        method: "POST",
+        body: JSON.stringify({ toZoneId })
+    })
+}
+
+async function stopSimulation(id) {
+    return apiRequest(`/children/${id}/simulation`, {
+        method: "DELETE"
+    })
+}
+
+async function getActiveTrip(id) {
+    return apiRequest("/children/" + id + "/trips/active")
+}
+
+async function getTrips(id) {
+    return apiRequest("/children/" + id + "/trips")
+}
+
 export default {
+    getActiveTrip,
+    getTrips,
     getChildren,
     getChild,
     addChild,
     updateChild,
     removeChild,
-    getChildEvents
+    getChildEvents,
+    getChildZones,
+    startSimulation,
+    stopSimulation
 }
