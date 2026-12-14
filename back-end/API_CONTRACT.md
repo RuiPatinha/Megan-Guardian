@@ -147,6 +147,7 @@ Request (POST, PUT). The response is the same with an `id`:
 ```
 
 - `schedule` lists on which days and at what time the child leaves.
+- A trip is matched to a route that starts in the zone the child left, is scheduled for today and has the closest time.
 - A trip is late after `expectedMinutes + lateAfter` minutes.
 - Deleting a zone also deletes the routes that use it.
 
