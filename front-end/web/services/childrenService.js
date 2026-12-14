@@ -44,6 +44,13 @@ async function getChildZones(id) {
     return apiRequest(`/children/${id}/zones`)
 }
 
+async function setInitialLocation(id, { lat, lng }) {
+    return apiRequest(`/children/${id}/locations`, {
+        method: "POST",
+        body: JSON.stringify({ lat, lng })
+    })
+}
+
 async function startSimulation(id, toZoneId) {
     return apiRequest(`/children/${id}/simulation`, {
         method: "POST",
@@ -75,6 +82,7 @@ export default {
     removeChild,
     getChildEvents,
     getChildZones,
+    setInitialLocation,
     startSimulation,
     stopSimulation
 }

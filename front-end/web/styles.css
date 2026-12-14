@@ -2801,6 +2801,43 @@ a.brand:focus-visible,
     }
 }
 
+.family-child-card[data-needs-location="true"] .family-child-details {
+    display: block;
+    color: var(--accent);
+    font-weight: 600;
+}
+
+.family-child-card[data-needs-location="true"] .family-child-details::after {
+    content: " →";
+}
+
+.family-children-grid[data-layout="list"] .family-child-card[data-needs-location="true"] .family-child-details {
+    grid-column: 2 / -1;
+    justify-self: start;
+    font-size: 13px;
+}
+
+@media (max-width: 999px) {
+    .family-children-grid[data-layout="grid"] .family-child-card[data-needs-location="true"] .family-child-details {
+        font-size: 13px;
+    }
+}
+
+.location-setup-dialog {
+    width: min(440px, calc(100% - 24px));
+}
+
+.location-setup-dialog [hidden],
+.family-child-actions .family-action[hidden] {
+    display: none;
+}
+
+@media (max-width: 999px) {
+    .family-child-card[data-needs-location="true"] .family-child-place {
+        display: none;
+    }
+}
+
 /* ---------- Child management actions ---------- */
 
 .family-children-grid .family-manage {

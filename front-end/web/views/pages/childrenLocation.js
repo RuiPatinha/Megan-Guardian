@@ -1,12 +1,5 @@
-import { clearMain, statusInfo, formatUpdatedAt } from "../components/helpers.js";
+import { clearMain, statusInfo, formatUpdatedAt, element } from "../components/helpers.js";
 import { createMap } from "../components/map.js";
-
-function element(tag, className = "", text = "") {
-    const node = document.createElement(tag);
-    node.className = className;
-    node.textContent = text;
-    return node;
-}
 
 export default function render(child, events = [], zones = [], handlers = {}, initialJourneys = {}) {
     const main = clearMain();
@@ -26,6 +19,10 @@ export default function render(child, events = [], zones = [], handlers = {}, in
         );
         return;
     }
+
+    const initialLocation =
+        !Number.isFinite(child.lat) ||
+        !Number.isFinite(child.lng);
 
     const status = statusInfo(child.status, child);
 
@@ -53,7 +50,11 @@ export default function render(child, events = [], zones = [], handlers = {}, in
         "p", "muted", `Updated at ${formatUpdatedAt(child.updatedAt)}`
     );
 
-    identity.append(name, locationDescription, updatedAt);
+    identity.append(name);
+
+    if (!initialLocation) {
+        identity.append(locationDescription, updatedAt);
+    }
 
     heading.append(back, identity);
 
@@ -129,6 +130,8 @@ export default function render(child, events = [], zones = [], handlers = {}, in
 
         try {
             await action();
+            if (!isActive()) return;
+
             simulationFeedback.textContent = successMessage;
 
             simulationFeedbackTimer = setTimeout(() => {
@@ -178,7 +181,27 @@ export default function render(child, events = [], zones = [], handlers = {}, in
 
     const journeys = createJourneyPanels();
     journeys.update(initialJourneys);
-    mapPanel.append(journeys.current, simulationControls);
+    if (initialLocation) {
+        const goToChildren = element(
+            "button", "btn btn-primary", "Go to Children"
+        );
+
+        goToChildren.type = "button";
+        goToChildren.addEventListener(
+            "click", () => handlers.onManageChildren?.()
+        );
+
+        mapPanel.replaceChildren(
+            element("h2", "", "Location"),
+            element(
+                "p", "muted",
+                "Set up location in Children to start tracking."
+            ),
+            goToChildren
+        );
+    } else {
+        mapPanel.append(journeys.current, simulationControls);
+    }
 
     let activeMap = null;
     const activityEvents = [...events];
@@ -356,6 +379,16 @@ export default function render(child, events = [], zones = [], handlers = {}, in
                 if (!isActive()) return;
 
                 if (!sosPending && revision === sosRevision && updatedChild) {
+                    if (initialLocation &&
+                        Number.isFinite(updatedChild.lat) &&
+                        Number.isFinite(updatedChild.lng)) {
+                        render(
+                            updatedChild, updatedEvents,
+                            zones, handlers, updatedJourneys
+                        );
+                        return;
+                    }
+
                     const status = statusInfo(
                         updatedChild.status, updatedChild
                     );
@@ -440,11 +473,7 @@ export default function render(child, events = [], zones = [], handlers = {}, in
 
     observer.observe(main, { childList: true });
 
-    if (!Number.isFinite(child.lat) || !Number.isFinite(child.lng)) {
-        mapBox.textContent = "No location data available.";
-        hint.textContent = "Location unavailable.";
-        return;
-    }
+    if (initialLocation) return;
 
     try {
         const map = createMap(mapBox, {

@@ -35,6 +35,9 @@ export async function init() {
 
         render(child, events, zones, {
             onBack: router.goBackFromChild,
+            onManageChildren: () =>
+                router.navigateTo("/children"),
+
             onStartSimulation: (toZoneId) =>
                 childrenService.startSimulation(childId, toZoneId),
 

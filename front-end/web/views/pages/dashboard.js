@@ -1,13 +1,6 @@
 import { createChildAvatar } from "../components/childAvatar.js";
-import { clearMain, statusInfo } from "../components/helpers.js";
+import { clearMain, statusInfo, element } from "../components/helpers.js";
 import { createMap } from "../components/map.js";
-
-function element(tag, className = "", text = "") {
-    const node = document.createElement(tag);
-    node.className = className;
-    node.textContent = text;
-    return node;
-}
 
 function hasPosition(point) {
     return Number.isFinite(point?.lat) &&

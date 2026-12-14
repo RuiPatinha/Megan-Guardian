@@ -1,21 +1,7 @@
-import { clearMain } from "../components/helpers.js";
+import { clearMain, element, button } from "../components/helpers.js";
 import { createChildAvatar } from "../components/childAvatar.js";
 import { createMap } from "../components/map.js";
 import { createZoneDialog } from "../components/zoneDialog.js";
-
-function element(tag, className = "", text = "") {
-    const node = document.createElement(tag);
-    node.className = className;
-    node.textContent = text;
-    return node;
-}
-
-function button(text, className, action) {
-    const node = element("button", className, text);
-    node.type = "button";
-    node.addEventListener("click", action);
-    return node;
-}
 
 function hasPosition(zone) {
     return Number.isFinite(zone.lat) &&

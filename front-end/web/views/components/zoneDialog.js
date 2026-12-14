@@ -1,12 +1,6 @@
+import { element } from "./helpers.js";
 import { createMap } from "./map.js";
 import { createChildAvatar } from "./childAvatar.js";
-
-function element(tag, className = "", text = "") {
-    const node = document.createElement(tag);
-    node.className = className;
-    node.textContent = text;
-    return node;
-}
 
 export function createZoneDialog({
     zones,
@@ -21,11 +15,8 @@ export function createZoneDialog({
 
     dialog.setAttribute("aria-labelledby", title.id);
 
-    const description = element(
-        "p",
-        "muted",
-        "Choose a trusted place for your family."
-    );
+    const description = element("p", "muted");
+    description.hidden = true;
 
     const form = element("form", "safe-zone-form");
     const fields = element("fieldset", "safe-zone-fields");
@@ -330,11 +321,10 @@ export function createZoneDialog({
                 ? "Edit safe zone"
                 : "Add safe zone";
 
+        description.hidden = !associationsOnly;
         description.textContent = associationsOnly
             ? "Choose the children assigned to " + zone.name + "."
-            : zone
-                ? "Update the name, location and safety radius of this zone."
-                : "Choose a trusted place for your family.";
+            : "";
 
         name.value = zone?.name ?? "";
 

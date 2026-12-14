@@ -1,12 +1,5 @@
 import { createChildAvatar, avatarOptions } from "../components/childAvatar.js";
-import { clearMain, statusInfo, formatUpdatedAt } from "../components/helpers.js";
-
-function element(tag, className = "", text = "") {
-    const node = document.createElement(tag);
-    node.className = className;
-    node.textContent = text;
-    return node;
-}
+import { clearMain, statusInfo, formatUpdatedAt, element } from "../components/helpers.js";
 
 const ICONS = {
     list: `<svg viewBox="0 0 24 24" fill="none"
@@ -188,26 +181,7 @@ export default function render(children = [], handlers = {}) {
                 const card = childCards.get(child.id);
                 if (!card) continue;
 
-                const status = statusInfo(child.status, child);
-                const hasPosition =
-                    Number.isFinite(child.lat) &&
-                    Number.isFinite(child.lng);
-
-                card.className =
-                    "panel family-child-card " + status.className;
-
-                card.querySelector(".status-badge").textContent =
-                    status.label;
-
-                card.querySelector(".family-child-place").textContent =
-                    hasPosition
-                        ? child.location ?? "Unknown"
-                        : "Location unavailable";
-
-                card.querySelector(".family-child-updated").textContent =
-                    hasPosition
-                        ? formatUpdatedAt(child.updatedAt)
-                        : "—";
+                updateChildCard(card, child);
             }
 
             refreshFailed = false;
@@ -245,6 +219,38 @@ export default function render(children = [], handlers = {}) {
     observer.observe(main, { childList: true });
 }
 
+function locationActionLabel(card, hasPosition) {
+    if (hasPosition) return "View location";
+
+    return card.dataset.setupZones === "false"
+        ? "Assign safe zones"
+        : "Set up location";
+}
+
+function updateChildCard(card, child) {
+    const status = statusInfo(child.status, child);
+    const hasPosition =
+        Number.isFinite(child.lat) &&
+        Number.isFinite(child.lng);
+
+    card.className =
+        "panel family-child-card " + status.className;
+
+    card.dataset.needsLocation = String(!hasPosition);
+
+    card.querySelector(".status-badge").textContent =
+        status.label;
+
+    card.querySelector(".family-child-place").textContent =
+        hasPosition ? child.location ?? "Unknown" : "—";
+
+    card.querySelector(".family-child-updated").textContent =
+        hasPosition ? formatUpdatedAt(child.updatedAt) : "—";
+
+    card.querySelector(".family-child-details").textContent =
+        locationActionLabel(card, hasPosition);
+}
+
 function createChildCard(child, handlers) {
     const status = statusInfo(child.status, child);
 
@@ -273,7 +279,7 @@ const avatar = createChildAvatar(child, "family-child-avatar");
             "family-child-place",
             hasPosition
                 ? child.location ?? "Unknown"
-                : "Location unavailable"
+                : "—"
         )
     );
 
@@ -286,6 +292,11 @@ const avatar = createChildAvatar(child, "family-child-avatar");
         hasPosition ? updated : "—"
     ));
 
+    card.dataset.needsLocation = String(!hasPosition);
+    card.dataset.setupZones = String(
+        handlers.setupZones?.get(child.id) ?? "unknown"
+    );
+
     const badge = element("span", "status-badge", status.label);
 
 
@@ -293,10 +304,24 @@ const avatar = createChildAvatar(child, "family-child-avatar");
         avatar,
         identity,
         badge,
-        element("span", "family-child-details", "View location")
+        element(
+            "span",
+            "family-child-details",
+            locationActionLabel(card, hasPosition)
+        )
     );
 
-    open.addEventListener("click", () => handlers.onOpen?.(child));
+    open.addEventListener("click", () => {
+        if (card.dataset.needsLocation === "true") {
+            if (card.dataset.setupZones === "false") {
+                handlers.onManageZones();
+            } else {
+                openLocationSetup(child, handlers, card);
+            }
+        } else {
+            handlers.onOpen?.(child);
+        }
+    });
 
     const manage = element("button", "family-remove family-manage", "⋮");
     manage.type = "button";
@@ -317,10 +342,24 @@ const avatar = createChildAvatar(child, "family-child-avatar");
     edit.type = "button";
     remove.type = "button";
 
-    menu.append(edit, remove);
+    const viewLocation = element(
+        "button", "family-action", "View location"
+    );
+    viewLocation.type = "button";
+    viewLocation.hidden = true;
+
+    viewLocation.addEventListener("click", () => {
+        menu.hidePopover();
+        handlers.onOpen?.(child);
+    });
+
+    menu.append(viewLocation, edit, remove);
 
     menu.addEventListener("beforetoggle", event => {
         if (event.newState !== "open") return;
+
+        viewLocation.hidden =
+            card.dataset.needsLocation !== "true";
 
         const rect = manage.getBoundingClientRect();
 
@@ -436,6 +475,168 @@ const avatar = createChildAvatar(child, "family-child-avatar");
     card.append(open, manage, menu, dialog, removeDialog);
 
     return card;
+}
+
+async function openLocationSetup(child, handlers, card) {
+    if (card.querySelector(".location-setup-dialog")) return;
+
+    const dialog = element(
+        "dialog", "panel safe-zone-dialog location-setup-dialog"
+    );
+
+    const title = element(
+        "h2", "", "Set up location"
+    );
+
+    title.id = "location-setup-title-" + child.id;
+    dialog.setAttribute("aria-labelledby", title.id);
+
+    const description = element(
+        "p", "muted",
+        "Choose a starting location for simulated tracking."
+    );
+
+    const form = element("form", "safe-zone-form");
+    const field = element("label", "field", "Starting location");
+    const select = element("select", "input");
+
+    select.required = true;
+
+    const placeholder = element("option", "", "Select safe zone");
+    placeholder.value = "";
+    select.append(placeholder);
+
+    field.append(select);
+    field.hidden = true;
+
+    const feedback = element(
+        "p", "muted", "Loading safe zones..."
+    );
+    feedback.setAttribute("role", "status");
+
+    const actions = element("div", "safe-zone-dialog-actions");
+
+    const cancel = element("button", "btn", "Cancel");
+    cancel.type = "button";
+
+    const save = element("button", "btn btn-primary", "Set location");
+    save.type = "submit";
+    save.disabled = true;
+    save.hidden = true;
+
+    const manage = element(
+        "button", "btn btn-primary", "Manage safe zones"
+    );
+    manage.type = "button";
+    manage.hidden = true;
+
+    let saving = false;
+    let zones = [];
+
+    cancel.addEventListener("click", () => {
+        if (!saving) dialog.close();
+    });
+
+    manage.addEventListener("click", () => {
+        dialog.close();
+        handlers.onManageZones();
+    });
+
+    select.addEventListener("change", () => {
+        save.disabled = saving || !select.value;
+        feedback.textContent = "";
+    });
+
+    dialog.addEventListener("cancel", event => {
+        if (saving) event.preventDefault();
+    });
+
+    dialog.addEventListener("close", () => {
+        dialog.remove();
+    }, { once: true });
+
+    form.addEventListener("submit", async event => {
+        event.preventDefault();
+
+        if (saving) return;
+
+        const zone = zones.find(
+            item => String(item.id) === select.value
+        );
+
+        if (!zone) return;
+
+        saving = true;
+        save.disabled = true;
+        cancel.disabled = true;
+        select.disabled = true;
+        save.textContent = "Saving...";
+        feedback.textContent = "";
+
+        try {
+            const updatedChild =
+                await handlers.onSetInitialLocation(child.id, zone);
+
+            if (!Number.isFinite(updatedChild?.lat) ||
+                !Number.isFinite(updatedChild?.lng)) {
+                throw new Error("Location unavailable.");
+            }
+
+            if (card.isConnected) {
+                updateChildCard(card, updatedChild);
+                dialog.close();
+            }
+        } catch (error) {
+            feedback.textContent =
+                "Unable to set location. Please try again.";
+            console.error(error);
+        } finally {
+            saving = false;
+            select.disabled = false;
+            cancel.disabled = false;
+            save.disabled = !select.value;
+            save.textContent = "Set location";
+        }
+    });
+
+    actions.append(save, manage, cancel);
+    form.append(description, field, feedback, actions);
+    dialog.append(title, form);
+
+    card.append(dialog);
+    dialog.showModal();
+
+    try {
+        zones = (await handlers.onGetZones(child.id)).filter(zone =>
+            Number.isFinite(zone.lat) &&
+            Number.isFinite(zone.lng)
+        );
+
+        if (!dialog.isConnected || !dialog.open) return;
+
+        if (zones.length === 0) {
+            description.hidden = true;
+            feedback.textContent =
+                "Assign a safe zone to " + child.name + " before setting a location.";
+            manage.hidden = false;
+            return;
+        }
+
+        for (const zone of zones) {
+            const option = element("option", "", zone.name);
+            option.value = zone.id;
+            select.append(option);
+        }
+
+        feedback.textContent = "";
+        field.hidden = false;
+        save.hidden = false;
+
+    } catch (error) {
+        feedback.textContent =
+            "Unable to load safe zones. Please try again.";
+        console.error(error);
+    }
 }
 
 function createAddChildForm(handlers) {
