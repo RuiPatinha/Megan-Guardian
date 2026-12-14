@@ -2,6 +2,8 @@ package com.m3gan.guardian.services;
 
 import com.m3gan.guardian.exceptions.ChildNotFoundException;
 import com.m3gan.guardian.models.Child;
+import com.m3gan.guardian.models.Zone;
+import com.m3gan.guardian.utils.GeoUtils;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 
@@ -24,17 +26,20 @@ public class ChildServiceImpl implements ChildService {
         this.zoneService = zoneService;
         this.routeService = routeService;
         addSample("Leo", 10, 38.7223, -9.1393);
-        addSample("Mia", 8, 38.7185, -9.1365);
+        addSample("Mia", 8, 38.7139, -9.1334);
     }
 
     @Override
     public List<Child> list() {
+        children.values().forEach(this::refreshLocation);
         return new ArrayList<>(children.values());
     }
 
     @Override
     public Child get(Integer id) throws ChildNotFoundException {
-        return Optional.ofNullable(children.get(id)).orElseThrow(ChildNotFoundException::new);
+        Child child = Optional.ofNullable(children.get(id)).orElseThrow(ChildNotFoundException::new);
+        refreshLocation(child);
+        return child;
     }
 
     @Override
@@ -60,6 +65,21 @@ public class ChildServiceImpl implements ChildService {
         existing.setName(child.getName());
         existing.setAge(child.getAge());
         return existing;
+    }
+
+    private void refreshLocation(Child child) {
+        if (child.getLat() == null || child.getLng() == null) {
+            return;
+        }
+
+        String location = zoneService.list().stream()
+                .filter(zone -> zone.getChildIds().contains(child.getId()))
+                .filter(zone -> GeoUtils.distanceInMeters(child.getLat(), child.getLng(), zone.getLat(), zone.getLng()) <= zone.getRadius())
+                .map(Zone::getName)
+                .reduce((first, second) -> second)
+                .orElse("Unknown");
+
+        child.setLocation(location);
     }
 
 

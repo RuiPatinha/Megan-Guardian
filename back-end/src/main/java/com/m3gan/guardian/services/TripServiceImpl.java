@@ -3,6 +3,7 @@ package com.m3gan.guardian.services;
 import com.m3gan.guardian.enums.ChildStatus;
 import com.m3gan.guardian.exceptions.ChildNotFoundException;
 import com.m3gan.guardian.models.Child;
+import com.m3gan.guardian.models.Route;
 import com.m3gan.guardian.models.Trip;
 import com.m3gan.guardian.models.Zone;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -10,6 +11,8 @@ import org.springframework.stereotype.Service;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
@@ -94,15 +97,29 @@ public class TripServiceImpl implements TripService {
     }
 
     private void applyRoute(Trip trip) {
+        LocalDateTime now = LocalDateTime.now();
+
         routeService.list().stream()
                 .filter(route -> route.getChildId().equals(trip.getChildId()))
                 .filter(route -> trip.getFromZone().equals(zoneName(route.getFromZoneId())))
-                .findFirst()
+                .filter(route -> minutesFromSchedule(route, now) != Long.MAX_VALUE)
+                .min(Comparator.comparingLong(route -> minutesFromSchedule(route, now)))
                 .ifPresent(route -> {
                     trip.setPlannedTo(zoneName(route.getToZoneId()));
                     trip.setExpectedMinutes(route.getExpectedMinutes());
                     trip.setLateAfter(route.getLateAfter());
                 });
+    }
+
+    // Minutes between now and the closest time scheduled for today, Long.MAX_VALUE if none
+    private long minutesFromSchedule(Route route, LocalDateTime now) {
+        String today = now.getDayOfWeek().name().substring(0, 3);
+
+        return route.getSchedule().stream()
+                .filter(entry -> entry.getDays().contains(today))
+                .mapToLong(entry -> Math.abs(Duration.between(LocalTime.parse(entry.getTime()), now.toLocalTime()).toMinutes()))
+                .min()
+                .orElse(Long.MAX_VALUE);
     }
 
     private String zoneName(Integer zoneId) {
