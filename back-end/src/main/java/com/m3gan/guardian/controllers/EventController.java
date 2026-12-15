@@ -64,32 +64,10 @@ public class EventController {
 
         try {
             Event updated = eventService.markRead(id, eventReadDto.getRead());
-
-            if (updated.getType() == EventType.ALERT) {
-                updateAlertStatus(updated.getChildId());
-            }
-
             return new ResponseEntity<>(eventToEventDto.convert(updated), HttpStatus.OK);
 
         } catch (EventNotFoundException e) {
             return new ResponseEntity<>(HttpStatus.NOT_FOUND);
-        }
-    }
-
-    private void updateAlertStatus(Integer childId) {
-        try {
-            Child child = childService.get(childId);
-            boolean hasUnreadAlert = eventService.listByChild(childId).stream()
-                    .anyMatch(event -> event.getType() == EventType.ALERT && !event.isRead());
-
-            if (hasUnreadAlert) {
-                child.setStatus(ChildStatus.ALERT);
-            } else if (child.getStatus() == ChildStatus.ALERT) {
-                child.setStatus(ChildStatus.SAFE);
-            }
-
-        } catch (ChildNotFoundException e) {
-
         }
     }
 
@@ -107,6 +85,25 @@ public class EventController {
 
             Event saved = eventService.add(event);
             return new ResponseEntity<>(eventToEventDto.convert(saved), HttpStatus.CREATED);
+
+        } catch (ChildNotFoundException e) {
+            return new ResponseEntity<>(HttpStatus.NOT_FOUND);
+        }
+    }
+
+    @DeleteMapping("/children/{id}/sos")
+    public ResponseEntity<Void> resolveSos(@PathVariable Integer id) {
+        try {
+            Child child = childService.get(id);
+
+            eventService.listByChild(id).stream()
+                    .filter(event -> event.getType() == EventType.ALERT)
+                    .forEach(event -> event.setRead(true));
+
+            if (child.getStatus() == ChildStatus.ALERT) {
+                child.setStatus(ChildStatus.SAFE);
+            }
+            return new ResponseEntity<>(HttpStatus.NO_CONTENT);
 
         } catch (ChildNotFoundException e) {
             return new ResponseEntity<>(HttpStatus.NOT_FOUND);
