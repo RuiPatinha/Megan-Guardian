@@ -56,6 +56,12 @@ export async function init() {
                 const updatedChild = await childrenService.getChild(childId);
 
                 return { event, updatedChild };
+            },
+            onResolveSOS: async () => {
+                await eventsService.resolveSOS(childId);
+                const updatedChild = await childrenService.getChild(childId);
+
+                return { updatedChild };
             }
         }, journeys);
 

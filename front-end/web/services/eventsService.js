@@ -13,7 +13,14 @@ async function simulateSOS(childId) {
     });
 }
 
+async function resolveSOS(childId) {
+    return apiRequest(`/children/${childId}/sos`, {
+        method: "DELETE"
+    });
+}
+
 export default {
     markAsRead,
-    simulateSOS
+    simulateSOS,
+    resolveSOS
 };
