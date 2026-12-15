@@ -1,24 +1,10 @@
-import { clearMain } from "../components/helpers.js";
+import { clearMain, element, button } from "../components/helpers.js";
 import { createChildAvatar } from "../components/childAvatar.js";
 import { createScheduleDialog } from "../components/scheduleDialog.js";
 
 const WEEKDAYS = [
     "MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"
 ];
-
-function element(tag, className = "", text = "") {
-    const node = document.createElement(tag);
-    node.className = className;
-    node.textContent = text;
-    return node;
-}
-
-function button(text, className, action) {
-    const node = element("button", className, text);
-    node.type = "button";
-    node.addEventListener("click", action);
-    return node;
-}
 
 function addDays(date, amount) {
     const result = new Date(date);
@@ -294,7 +280,7 @@ export default function render(
         "div", "safe-zone-dialog-actions"
     );
 
-    detailActions.append(closeDetails, editSchedule);
+    detailActions.append(editSchedule, closeDetails);
 
     const deleteDialog = element(
         "dialog", "panel safe-zone-dialog calendar-detail-dialog"
@@ -431,7 +417,7 @@ export default function render(
 
             } catch (error) {
                 deleteFeedback.textContent =
-                    error.message || "Could not delete departure.";
+                    error.message || "Unable to delete. Please try again.";
 
                 deleteFeedback.hidden = false;
             } finally {
@@ -489,7 +475,7 @@ export default function render(
         "div", "safe-zone-dialog-actions"
     );
 
-    deleteActions.append(cancelDelete, confirmDelete);
+    deleteActions.append(confirmDelete, cancelDelete);
 
     deleteDialog.append(
         deleteTitle,
@@ -762,7 +748,7 @@ export default function render(
                 element(
                     "p",
                     "muted calendar-empty",
-                    "No scheduled trips for this day."
+                    "No scheduled journeys."
                 )
             );
         }

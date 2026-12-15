@@ -15,6 +15,7 @@ public class ChildToChildDto {
         childDto.setId(child.getId());
         childDto.setName(child.getName());
         childDto.setAge(child.getAge());
+        childDto.setAvatarId(child.getAvatarId() == null ? "initial" : child.getAvatarId());
         childDto.setLat(child.getLat());
         childDto.setLng(child.getLng());
         childDto.setUpdatedAt(child.getUpdatedAt());

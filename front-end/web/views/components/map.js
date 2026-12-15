@@ -164,6 +164,20 @@ export function createMap(
         });
     };
 
+    // Update the child's position without recreating the map.
+    map.updateChildPosition = function (child) {
+        if (!hasPosition(child)) return;
+
+        const marker = markerLayers.find(
+            marker => marker.id === child.id
+        );
+
+        if (!marker) return;
+
+        marker.layer.setLatLng([child.lat, child.lng]);
+        map.updateChildStatus(child);
+    };
+
     // Update the basemap without recreating the map.
     const themeObserver = new MutationObserver(() => {
         const nextTheme = getTheme();

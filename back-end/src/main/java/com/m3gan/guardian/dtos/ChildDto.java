@@ -3,6 +3,7 @@ package com.m3gan.guardian.dtos;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
 import java.time.Instant;
@@ -19,6 +20,8 @@ public class ChildDto {
     @Max(value = 17, message = "Age must be at most 17")
     private int age;
 
+    @Pattern(regexp = "initial|footballer|astronaut|robot|ballerina|princess|artist", message = "Invalid avatar")
+    private String avatarId;
     private String location;
     private String status;
     private Double lat;
@@ -47,6 +50,14 @@ public class ChildDto {
 
     public void setAge(int age) {
         this.age = age;
+    }
+
+    public String getAvatarId() {
+        return avatarId;
+    }
+
+    public void setAvatarId(String avatarId) {
+        this.avatarId = avatarId;
     }
 
     public String getLocation() {

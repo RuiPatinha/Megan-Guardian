@@ -1,21 +1,7 @@
-import { clearMain } from "../components/helpers.js";
+import { clearMain, element, button } from "../components/helpers.js";
 import { createChildAvatar } from "../components/childAvatar.js";
 import { createMap } from "../components/map.js";
 import { createZoneDialog } from "../components/zoneDialog.js";
-
-function element(tag, className = "", text = "") {
-    const node = document.createElement(tag);
-    node.className = className;
-    node.textContent = text;
-    return node;
-}
-
-function button(text, className, action) {
-    const node = element("button", className, text);
-    node.type = "button";
-    node.addEventListener("click", action);
-    return node;
-}
 
 function hasPosition(zone) {
     return Number.isFinite(zone.lat) &&
@@ -212,7 +198,7 @@ export default function render(zones = [], children = [], handlers = {}) {
 
             } catch (error) {
                 deleteFeedback.textContent =
-                    error.message || "Could not delete zone.";
+                    "Unable to delete the zone. Please try again.";
 
                 deleteFeedback.hidden = false;
             } finally {
@@ -228,7 +214,7 @@ export default function render(zones = [], children = [], handlers = {}) {
         "div", "safe-zone-dialog-actions"
     );
 
-    deleteActions.append(cancelDelete, confirmDelete);
+    deleteActions.append(confirmDelete, cancelDelete);
 
     deleteDialog.append(
         deleteTitle,
@@ -248,7 +234,7 @@ export default function render(zones = [], children = [], handlers = {}) {
 
         deleteMessage.textContent =
             'Are you sure you want to delete "' + zone.name +
-            '"? Its child assignments will also be removed.';
+            '"? Associated routes will also be deleted. Child assignments will be removed. This action cannot be undone.';
 
         deleteFeedback.hidden = true;
         deleteDialog.showModal();
@@ -346,7 +332,7 @@ export default function render(zones = [], children = [], handlers = {}) {
 
             if (!activeMap) {
                 mapFailed = true;
-                hint.textContent = "Map unavailable.";
+                hint.textContent = "Map temporarily unavailable.";
                 return;
             }
 
@@ -387,7 +373,7 @@ export default function render(zones = [], children = [], handlers = {}) {
             }
         } catch (error) {
             mapFailed = true;
-            hint.textContent = "Map unavailable.";
+            hint.textContent = "Map temporarily unavailable.";
             console.error(error);
         }
     }
@@ -425,7 +411,7 @@ export default function render(zones = [], children = [], handlers = {}) {
     }
 
     if (!zones.length) {
-        list.append(element("p", "muted", "No safe zones yet."));
+        list.append(element("p", "muted", "No safe zones added yet."));
     }
 
     allButton.disabled = !validZones.length;

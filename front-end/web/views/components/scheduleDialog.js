@@ -1,20 +1,7 @@
+import { element, button } from "./helpers.js";
 const WEEKDAYS = [
     "MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"
 ];
-
-function element(tag, className = "", text = "") {
-    const node = document.createElement(tag);
-    node.className = className;
-    node.textContent = text;
-    return node;
-}
-
-function button(text, className, action) {
-    const node = element("button", className, text);
-    node.type = "button";
-    node.addEventListener("click", action);
-    return node;
-}
 
 function labelled(label, control) {
     const wrapper = element("label", "schedule-field", label);
@@ -89,12 +76,6 @@ export function createScheduleDialog({
     title.setAttribute("autofocus", "");
 
     dialog.setAttribute("aria-labelledby", title.id);
-
-    const description = element(
-        "p",
-        "muted",
-        "Plan a recurring journey between safe zones."
-    );
 
     const form = element("form", "schedule-form");
     const fields = element("fieldset", "schedule-fields");
@@ -272,7 +253,7 @@ export function createScheduleDialog({
         "safe-zone-dialog-actions"
     );
 
-    actions.append(cancel, save);
+    actions.append(save, cancel);
 
     const journeyDetails = element(
         "fieldset", "schedule-journey-details"
@@ -370,7 +351,7 @@ export function createScheduleDialog({
 
     form.append(scrollArea, feedback, actions);
 
-    dialog.append(title, description, form);
+    dialog.append(title, form);
 
     let editingRoute = null;
     let quickEdit = null;
@@ -408,9 +389,7 @@ export function createScheduleDialog({
             "is-editing", isWeeklyEdit
         );
 
-        journeyDisclosure.open =
-            !isWeeklyEdit ||
-            !window.matchMedia("(max-width: 600px)").matches;
+        journeyDisclosure.open = !isWeeklyEdit;
 
         scheduleHeading.hidden = isQuick;
         addTime.hidden = isQuick;
@@ -450,8 +429,6 @@ export function createScheduleDialog({
 
             title.textContent = "Edit " + dayName + " departure";
 
-            description.textContent = "Change the departure time.";
-
             quickSummary.textContent =
                 (person?.name ?? "Child") + " · " +
                 (origin?.name ?? "Unknown") + " → " +
@@ -464,8 +441,6 @@ export function createScheduleDialog({
                 ? "Edit weekly schedule"
                 : "Add schedule";
 
-            description.textContent =
-                "Plan a recurring journey between safe zones.";
         }
 
         save.textContent = route
@@ -561,7 +536,7 @@ export function createScheduleDialog({
 
         if (data.schedule.some(entry => !entry.days.length)) {
             showError(
-                "Select at least one weekday for each time."
+                "Select at least one day for each departure time."
             );
             return;
         }
@@ -603,7 +578,7 @@ export function createScheduleDialog({
 
         } catch (error) {
             showError(
-                error.message || "Could not save schedule."
+                error.message || "Unable to save schedule. Please try again."
             );
         } finally {
             busy = false;

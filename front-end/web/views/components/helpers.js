@@ -1,3 +1,38 @@
+export function element(tag, className = "", text = "") {
+    const node = document.createElement(tag);
+    node.className = className;
+    node.textContent = text;
+    return node;
+}
+
+export function button(text, className, action) {
+    const node = element("button", className, text);
+    node.type = "button";
+    node.addEventListener("click", action);
+    return node;
+}
+
+export function formatUpdatedAt(value) {
+    if (!value || typeof value !== "string") {
+        return "—";
+    }
+
+    if (/^\d{2}:\d{2}$/.test(value)) {
+        return value;
+    }
+
+    const date = new Date(value);
+
+    if (Number.isNaN(date.getTime())) {
+        return "—";
+    }
+
+    return date.toLocaleTimeString("en-GB", {
+        hour: "2-digit",
+        minute: "2-digit"
+    });
+}
+
 export function clearMain() {
     const main = document.getElementById("main-content");
     main.innerHTML = "";

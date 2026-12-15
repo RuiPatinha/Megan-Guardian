@@ -1,126 +1,88 @@
-import { children, events, zones, routes } from "../fakeData.js";
-import { sleep, nextId } from "./fakeServer.js";
+import { apiRequest } from "./apiClient.js"
 
-// Temporary simulated SOS information until supported by the REST API.
-function withReportedSOS(child) {
-    return {
-        ...child,
-        sosReported: events.some(event =>
-            event.childId === child.id &&
-            event.type === "ALERT"
-        )
-    };
-}
-
-// later: GET /api/children using fetch() to a real server
 async function getChildren() {
-    await sleep();
-    return children.map(withReportedSOS);
+    return apiRequest("/children")
 }
 
-// later: GET /api/children/{id}
 async function getChild(id) {
-    await sleep();
+    try {
+        return await apiRequest(`/children/${id}`)
+    } catch (error) {
+        if (error.status === 404) {
+            return null
+        }
 
-    const child = children.find(
-        child => child.id === Number(id)
-    );
-
-    return child ? withReportedSOS(child) : null;
+        throw error
+    }
 }
-
-// later: POST /api/children
 
 async function addChild({ name, age, avatarId = "initial" }) {
-    await sleep();
-
-    const child = {
-        id: nextId(children),
-        name,
-        age,
-        avatarId,
-        location: "Unknown",
-        status: "SAFE",
-        updatedAt: "—",
-        lat: null,
-        lng: null,
-    };
-
-    children.push(child);
-
-    return child;
+    return apiRequest("/children", {
+        method: "POST",
+        body: JSON.stringify({ name, age, avatarId })
+    })
 }
 
-// later: PUT /api/children/{id}
 async function updateChild(id, { name, age, avatarId }) {
-    await sleep();
-
-    const child = children.find(
-        child => child.id === Number(id)
-    );
-
-    if (!child) {
-        throw new Error("Child not found");
-    }
-
-    child.name = name;
-    child.age = age;
-
-    if (avatarId !== undefined) {
-        child.avatarId = avatarId;
-    }
-
-    return child;
+    return apiRequest(`/children/${id}`, {
+        method: "PUT",
+        body: JSON.stringify({ name, age, avatarId })
+    })
 }
 
-// later: DELETE /api/children/{id}
 async function removeChild(id) {
-    await sleep();
-
-    const index = children.findIndex(
-        child => child.id === Number(id)
-    );
-
-    if (index === -1) return;
-
-    const childId = children[index].id;
-
-    children.splice(index, 1);
-
-    // Remove references to the deleted child.
-    for (const zone of zones) {
-        zone.childIds = zone.childIds.filter(
-            id => id !== childId
-        );
-    }
-
-    for (let i = events.length - 1; i >= 0; i--) {
-        if (events[i].childId === childId) {
-            events.splice(i, 1);
-        }
-    }
-
-    for (let i = routes.length - 1; i >= 0; i--) {
-        if (routes[i].childId === childId) {
-            routes.splice(i, 1);
-        }
-    }
+    return apiRequest(`/children/${id}`, {
+        method: "DELETE"
+    })
 }
 
-// later: GET /api/children/{id}/events
 async function getChildEvents(id) {
-    await sleep();
+    return apiRequest(`/children/${id}/events`)
+}
 
-    return events.filter(
-        event => event.childId === Number(id)
-    );
+async function getChildZones(id) {
+    return apiRequest(`/children/${id}/zones`)
+}
+
+async function setInitialLocation(id, { lat, lng }) {
+    return apiRequest(`/children/${id}/locations`, {
+        method: "POST",
+        body: JSON.stringify({ lat, lng })
+    })
+}
+
+async function startSimulation(id, toZoneId) {
+    return apiRequest(`/children/${id}/simulation`, {
+        method: "POST",
+        body: JSON.stringify({ toZoneId })
+    })
+}
+
+async function stopSimulation(id) {
+    return apiRequest(`/children/${id}/simulation`, {
+        method: "DELETE"
+    })
+}
+
+async function getActiveTrip(id) {
+    return apiRequest("/children/" + id + "/trips/active")
+}
+
+async function getTrips(id) {
+    return apiRequest("/children/" + id + "/trips")
 }
 
 export default {
+    getActiveTrip,
+    getTrips,
     getChildren,
     getChild,
     addChild,
     updateChild,
     removeChild,
-    getChildEvents
-};
+    getChildEvents,
+    getChildZones,
+    setInitialLocation,
+    startSimulation,
+    stopSimulation
+}

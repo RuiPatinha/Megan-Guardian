@@ -1,12 +1,6 @@
+import { element } from "./helpers.js";
 import { createMap } from "./map.js";
 import { createChildAvatar } from "./childAvatar.js";
-
-function element(tag, className = "", text = "") {
-    const node = document.createElement(tag);
-    node.className = className;
-    node.textContent = text;
-    return node;
-}
 
 export function createZoneDialog({
     zones,
@@ -14,18 +8,15 @@ export function createZoneDialog({
     handlers,
     onSaved
 }) {
-    const dialog = element("dialog", "panel safe-zone-dialog");
+    const dialog = element("dialog", "panel safe-zone-dialog zone-editor-dialog");
 
     const title = element("h2", "", "Add safe zone");
     title.id = "zone-dialog-title";
 
     dialog.setAttribute("aria-labelledby", title.id);
 
-    const description = element(
-        "p",
-        "muted",
-        "Choose a trusted place for your family."
-    );
+    const description = element("p", "muted");
+    description.hidden = true;
 
     const form = element("form", "safe-zone-form");
     const fields = element("fieldset", "safe-zone-fields");
@@ -163,8 +154,11 @@ export function createZoneDialog({
 
     save.type = "submit";
 
-    actions.append(cancel, save);
-    form.append(fields, feedback, actions);
+    actions.append(save, cancel);
+    const scrollArea = element("div", "zone-editor-scroll-area");
+    scrollArea.append(fields);
+
+    form.append(scrollArea, feedback, actions);
 
     dialog.append(title, description, form);
 
@@ -271,7 +265,7 @@ export function createZoneDialog({
             Math.abs(lat) > 90 ||
             Math.abs(lng) > 180
         ) {
-            showFeedback("Choose a valid location.");
+            showFeedback("Select a valid location on the map.");
             return;
         }
 
@@ -327,11 +321,10 @@ export function createZoneDialog({
                 ? "Edit safe zone"
                 : "Add safe zone";
 
+        description.hidden = !associationsOnly;
         description.textContent = associationsOnly
             ? "Choose the children assigned to " + zone.name + "."
-            : zone
-                ? "Update the name, location and safety radius of this zone."
-                : "Choose a trusted place for your family.";
+            : "";
 
         name.value = zone?.name ?? "";
 
@@ -369,6 +362,7 @@ export function createZoneDialog({
         mapBox.replaceChildren();
 
         dialog.showModal();
+        scrollArea.scrollTop = 0;
 
         if (associationsOnly) return;
 
@@ -386,7 +380,7 @@ export function createZoneDialog({
                 });
 
                 if (!map) {
-                    showFeedback("The location map is unavailable.");
+                    showFeedback("Map temporarily unavailable.");
                     return;
                 }
 
@@ -416,7 +410,7 @@ export function createZoneDialog({
                     });
                 }
             } catch (error) {
-                showFeedback("The location map could not be loaded.");
+                showFeedback("Map temporarily unavailable.");
                 console.error(error);
             }
         });
@@ -447,12 +441,12 @@ export function createZoneDialog({
 
         if (!savedZone && !associationsOnly) {
             if (name.value.trim().length < 2) {
-                showFeedback("Enter a valid zone name.");
+                showFeedback("Zone name must contain 2 to 64 characters.");
                 return;
             }
 
             if (!selectedPosition) {
-                showFeedback("Select a location on the map first.");
+                showFeedback("Select a location on the map before saving.");
                 return;
             }
         }
@@ -517,7 +511,7 @@ export function createZoneDialog({
 
             if (pendingActions.length) {
                 throw new Error(
-                    "Zone saved, but some associations failed. Retry to complete the changes."
+                    "Some child assignments could not be updated. Retry to complete the changes."
                 );
             }
 
@@ -525,7 +519,7 @@ export function createZoneDialog({
                 dialog.close();
             }
         } catch (error) {
-            showFeedback(error.message || "Could not save zone.");
+            showFeedback(error.message || "Unable to save the zone. Please try again.");
         } finally {
             busy = false;
 

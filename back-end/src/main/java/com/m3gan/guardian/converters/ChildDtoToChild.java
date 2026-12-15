@@ -12,6 +12,7 @@ public class ChildDtoToChild {
 
         child.setName(childDto.getName());
         child.setAge(childDto.getAge());
+        child.setAvatarId(childDto.getAvatarId());
 
         return child;
     }

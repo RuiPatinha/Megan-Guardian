@@ -25,7 +25,7 @@ public class ChildController {
     private final ChildToChildDto childToChildDto;
     private final ChildDtoToChild childDtoToChild;
 
-    public ChildController(ChildService childService, ChildToChildDto childToChildDto, ChildDtoToChild childDtoToChild) {
+public ChildController(ChildService childService, ChildToChildDto childToChildDto, ChildDtoToChild childDtoToChild) {
         this.childService = childService;
         this.childToChildDto = childToChildDto;
         this.childDtoToChild = childDtoToChild;
