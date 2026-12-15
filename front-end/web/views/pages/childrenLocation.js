@@ -236,8 +236,59 @@ export default function render(child, events = [], zones = [], handlers = {}, in
         );
         simulateButton.title = "No emergency services are contacted.";
 
-        sosPanel.append(simulateButton, feedback);
+        const stopButton = element("button", "btn btn-danger");
+
+        stopButton.type = "button";
+
+        stopButton.append(
+            element("span", "sos-label-mobile", "Stop SOS"),
+            element("span", "sos-label-desktop", "Stop SOS simulation")
+        );
+
+        stopButton.title = "Ends the SOS and sets the child back to safe.";
+
+        sosPanel.append(stopButton, simulateButton, feedback);
         heading.append(sosPanel);
+
+        stopButton.addEventListener("click", async () => {
+            sosPending = true;
+            sosRevision++;
+            stopButton.disabled = true;
+            clearTimeout(sosFeedbackTimer);
+            feedback.textContent = "Stopping SOS...";
+
+            try {
+                const { updatedChild } = await handlers.onResolveSOS();
+
+                if (!page.isConnected) return;
+
+                if (updatedChild) {
+                    const nextStatus = statusInfo(
+                        updatedChild.status, updatedChild
+                    );
+
+                    heading.className =
+                        "location-heading " + nextStatus.className;
+
+                    statusBadge.textContent = nextStatus.label;
+
+                    activeMap?.updateChildStatus(updatedChild);
+                }
+
+                feedback.textContent = "SOS stopped.";
+
+                sosFeedbackTimer = setTimeout(() => {
+                    feedback.textContent = "";
+                }, 4000);
+
+            } catch (error) {
+                feedback.textContent = "Unable to stop the SOS. Try again.";
+                console.error(error);
+            } finally {
+                sosPending = false;
+                stopButton.disabled = false;
+            }
+        });
 
         simulateButton.addEventListener("click", async () => {
             sosPending = true;

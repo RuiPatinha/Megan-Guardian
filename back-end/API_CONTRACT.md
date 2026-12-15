@@ -39,7 +39,7 @@ Response:
 }
 ```
 
-- `status` is `SAFE`, `LATE` or `ALERT`. It becomes `ALERT` when an SOS is sent, and goes back to `SAFE` when all the `ALERT` events of the child are marked as read. It becomes `LATE` when a trip takes longer than the route allows, and goes back to `SAFE` on arrival. An `ALERT` is never replaced by `LATE`.
+- `status` is `SAFE`, `LATE` or `ALERT`. It becomes `ALERT` when an SOS is sent, and goes back to `SAFE` only when the SOS is resolved with `DELETE /children/{id}/sos`. Marking an `ALERT` event as read does not change the status. It becomes `LATE` when a trip takes longer than the route allows, and goes back to `SAFE` on arrival. An `ALERT` is never replaced by `LATE`.
 - `avatarId` is optional: `initial` (default), `footballer`, `astronaut`, `robot`, `ballerina`, `princess` or `artist`. On PUT, omitting it keeps the current one.
 - `location` is the name of the zone the child is in, or `"Unknown"`.
 - `lat`, `lng` and `updatedAt` are `null` until a position is received.
@@ -79,6 +79,7 @@ Response (a new zone starts with an empty `childIds`):
 | POST | `/children/{id}/simulation` | Walk the child to a zone (409 if already walking) | 201, 400, 404, 409 |
 | DELETE | `/children/{id}/simulation` | Stop the route (404 if not running) | 204, 404 |
 | POST | `/children/{id}/sos` | Create an SOS event (no body) | 201, 404 |
+| DELETE | `/children/{id}/sos` | Resolve the SOS: marks the `ALERT` events as read and sets the child back to `SAFE` | 204, 404 |
 
 The current position of a child is read from `GET /children/{id}` (`lat`, `lng`, `updatedAt`).
 
