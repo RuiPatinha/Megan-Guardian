@@ -48,7 +48,7 @@ and OpenStreetMap.
 ### Clone the repository
 
 ```bash
-git clone git@github.com:Lucas-Souza12/Megan-Guardian.git
+git clone https://github.com/RuiPatinha/Megan-Guardian.git
 cd Megan-Guardian
 ```
 
