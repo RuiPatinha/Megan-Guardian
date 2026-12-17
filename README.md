@@ -2,6 +2,12 @@
 
 > Stay connected. Stay informed. Stay reassured.
 
+**A team project.** Built by a team of five as our final project at the
+Code for All_ Software Engineering & AI Bootcamp in Porto (December 2026).
+This repository is a public copy of our team's repository, with the full
+commit history, so every team member's work stays credited.
+See [Team](#team) below.
+
 M3GAN Guardian is a family safety and location monitoring application
 developed as the final project of our Full Stack Software Development course.
 
@@ -95,3 +101,14 @@ The application is not intended for real-world emergency monitoring.
 - [Pedro Fonseca](https://github.com/Fonsecaa99)
 - [Pedro Sousa](https://github.com/pebeside)
 - [Rui Patinha](https://github.com/RuiPatinha)
+
+This was a team effort: every member worked on it, and the commit history
+shows who built what.
+
+### My contribution (Rui Patinha)
+
+I built the **safe zones back end**: the `Zone` model, DTOs and converters,
+the in-memory `ZoneService` with its `ZoneNotFoundException`, and the
+`ZoneController` REST endpoints for creating, reading, updating and deleting
+zones and assigning children to them. I also aligned the sample zone data
+with the front end.
