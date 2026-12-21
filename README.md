@@ -42,7 +42,9 @@ requires their attention.
 ## Languages and Technologies
 
 - **Languages:** Java 17, JavaScript, HTML, CSS
-- **Backend:** Spring Boot, Maven, REST API
+- **Backend:** Spring Boot, Spring Data JPA, Maven, REST API
+- **Database:** PostgreSQL, Flyway, Docker
+- **Tests:** JUnit, Testcontainers, GitHub Actions
 - **Frontend:** Vanilla JavaScript single-page application
 - **Maps:** Leaflet, OpenStreetMap
 - **Collaboration:** Git, GitHub, Discord
@@ -50,6 +52,7 @@ requires their attention.
 ## Getting Started
 
 > [!IMPORTANT]
+> - Docker must be running before you start the backend or run the tests.
 > - Run the backend (port `8080`) and the frontend (port `5500`) **at the same time**.
 > - Serve the frontend from the **`front-end/web`** folder, not from the repository root.
 > - The maps need an internet connection.
@@ -57,6 +60,7 @@ requires their attention.
 ### Requirements
 
 - JDK 17 or newer
+- Docker (Docker Desktop on Windows and macOS)
 - Git
 - Visual Studio Code with the Live Server extension
 
@@ -69,7 +73,16 @@ git clone https://github.com/RuiPatinha/Megan-Guardian.git
 cd Megan-Guardian
 ```
 
-### 2. Start the backend
+### 2. Start the database
+
+```bash
+docker compose up -d
+```
+
+PostgreSQL runs on port `5433`. The tables and the sample family are created
+when the backend starts for the first time.
+
+### 3. Start the backend
 
 ```bash
 cd back-end
@@ -80,12 +93,21 @@ On Windows, use `.\mvnw.cmd spring-boot:run`.
 
 API: http://localhost:8080/api
 
-### 3. Start the frontend
+### 4. Start the frontend
 
 Open the `front-end/web` folder in Visual Studio Code and start
 Live Server from `index.html` on port 5500.
 
 Application: http://localhost:5500
+
+### Stop or reset the data
+
+From the project folder:
+
+```bash
+docker compose down      # stops the database and keeps the data
+docker compose down -v   # deletes the data; the sample family comes back
+```
 
 ### Run the tests
 
@@ -97,15 +119,15 @@ From the `back-end` folder:
 
 On Windows, use `.\mvnw.cmd test`.
 
+The tests use their own temporary database, so your data is not touched.
 GitHub also runs them on every push to `main` and on every pull request.
 
 ## Current Limitations
 
-Location data is simulated and backend data is stored in memory.
-Restarting the backend restores the initial data.
+Location data is simulated. A simulated walk stops if the backend restarts,
+and the child stays at the last stored position.
 
-Real GPS tracking, authentication and persistent storage
-are not implemented.
+Real GPS tracking and authentication are not implemented.
 
 The application is not intended for real-world emergency monitoring.
 

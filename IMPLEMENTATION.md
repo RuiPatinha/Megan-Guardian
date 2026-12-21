@@ -17,13 +17,32 @@ Backend
     REST Controllers
     Services
     Models and DTOs
-    In-memory storage
+    Repositories
+        |
+    PostgreSQL
 ```
 
 The backend manages data and business logic. The frontend handles
 user interaction, communicates with the API and displays the results.
 
 ## Backend
+
+### Data storage
+
+Children, zones, routes, trips and events are stored in PostgreSQL
+through Spring Data JPA. Flyway creates the tables from the scripts
+in `back-end/src/main/resources/db/migration`, and Hibernate only
+checks that the models match them.
+
+Deleting a child also deletes its events, trips, routes and zone
+assignments. Deleting a zone also deletes its routes.
+
+A simulation step and an SOS can change the same child at the same
+time. Each change locks the child's row first, so one waits for the
+other and no change is lost.
+
+The connection is configured with `DB_URL`, `DB_USER` and
+`DB_PASSWORD`. The default values match `docker-compose.yml`.
 
 ### Children and safe zones
 
@@ -197,11 +216,11 @@ There is no authentication or backend profile management.
 
 ## Testing
 
-The backend includes a Spring Boot application context test
-and two tests for geographical distance calculations.
-
-All three tests passed. Syntax validation also passed
-for all 37 JavaScript files.
+The backend tests run the application on a temporary PostgreSQL
+database, created with Testcontainers. They cover zone crossings,
+trips and delays, SOS priority, child updates, distance
+calculations and data storage. GitHub runs them on every push
+to `main`.
 
 Manual testing covered:
 
@@ -228,7 +247,7 @@ and cross-browser testing would be useful.
 - Support schedule start and end dates, holidays, temporary
   suspensions and changes to individual occurrences.
 - Integrate real GPS location updates.
-- Add persistent storage and authentication.
+- Add authentication.
 - Support multiple guardians and background notifications.
 - Review location privacy and map provider API key configuration.
 
