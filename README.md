@@ -1,5 +1,7 @@
 # M3GAN Guardian
 
+[![Tests](https://github.com/RuiPatinha/Megan-Guardian/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/RuiPatinha/Megan-Guardian/actions/workflows/tests.yml)
+
 > Stay connected. Stay informed. Stay reassured.
 
 **A team project.** Built by a team of five as our final project at the
@@ -94,6 +96,8 @@ From the `back-end` folder:
 ```
 
 On Windows, use `.\mvnw.cmd test`.
+
+GitHub also runs them on every push to `main` and on every pull request.
 
 ## Current Limitations
 
