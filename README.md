@@ -15,6 +15,8 @@ The idea is to help parents keep track of their children's locations,
 daily routines and journeys, and receive alerts when something
 requires their attention.
 
+![Family dashboard with an SOS alert, the children and the map](docs/images/dashboard-desktop.png)
+
 ## Features
 
 - Family dashboard.
@@ -29,55 +31,69 @@ requires their attention.
 - Light, Dark and Auto themes.
 - Profile and settings.
 
-## Technologies
+## Screenshots
 
-**Backend:** Java 17, Spring Boot, Maven and REST API.
+| Child location and simulation | SOS alert (dark theme) | Mobile |
+|---|---|---|
+| <img src="docs/images/child-location.png" alt="Child page with map, safe zones and activity" width="300"> | <img src="docs/images/sos-alert.png" alt="SOS alert with the last known location" width="380"> | <img src="docs/images/dashboard-mobile.png" alt="Dashboard on a phone" width="170"> |
 
-**Frontend:** HTML, CSS, Vanilla JavaScript, Leaflet, CARTO
-and OpenStreetMap.
+## Languages and Technologies
+
+- **Languages:** Java 17, JavaScript, HTML, CSS
+- **Backend:** Spring Boot, Maven, REST API
+- **Frontend:** Vanilla JavaScript single-page application
+- **Maps:** Leaflet, CARTO, OpenStreetMap
+- **Collaboration:** Git, GitHub, Discord
 
 ## Getting Started
 
+> [!IMPORTANT]
+> - Run the backend (port `8080`) and the frontend (port `5500`) **at the same time**.
+> - Serve the frontend from the **`front-end/web`** folder, not from the repository root.
+> - The maps need an internet connection.
+
 ### Requirements
 
-- JDK 17
-- Maven
+- JDK 17 or newer
 - Git
-- Visual Studio Code with Live Server
+- Visual Studio Code with the Live Server extension
 
-### Clone the repository
+Maven is not required: the project includes the Maven Wrapper.
+
+### 1. Clone the repository
 
 ```bash
 git clone https://github.com/RuiPatinha/Megan-Guardian.git
 cd Megan-Guardian
 ```
 
-### Start the backend
+### 2. Start the backend
 
 ```bash
 cd back-end
-mvn spring-boot:run
+./mvnw spring-boot:run
 ```
+
+On Windows, use `.\mvnw.cmd spring-boot:run`.
 
 API: http://localhost:8080/api
 
-### Start the frontend
+### 3. Start the frontend
 
-Open `front-end/web` in Visual Studio Code and start
+Open the `front-end/web` folder in Visual Studio Code and start
 Live Server from `index.html` on port 5500.
 
 Application: http://localhost:5500
 
-Keep both servers running. Internet access is required for the maps.
-
 ### Run the tests
 
-From the repository root:
+From the `back-end` folder:
 
 ```bash
-cd back-end
-mvn test
+./mvnw test
 ```
+
+On Windows, use `.\mvnw.cmd test`.
 
 ## Current Limitations
 
