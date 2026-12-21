@@ -1,0 +1,19 @@
+# Local database. Start it with: docker compose up -d
+services:
+  database:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: guardian
+      POSTGRES_USER: guardian
+      POSTGRES_PASSWORD: guardian
+    ports:
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - guardian-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U guardian -d guardian"]
+      interval: 2s
+      retries: 20
+
+volumes:
+  guardian-data:
