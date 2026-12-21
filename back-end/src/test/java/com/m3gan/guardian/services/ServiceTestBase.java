@@ -14,6 +14,8 @@ import org.springframework.test.context.junit.jupiter.SpringJUnitConfig;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.time.LocalTime;
+import java.time.format.DateTimeFormatter;
 import java.util.Comparator;
 import java.util.List;
 
@@ -70,10 +72,16 @@ abstract class ServiceTestBase {
         locationService.move(MIA, 38.7300, -9.1200);
     }
 
+    // Scheduled for the current time, so the tests pass at any hour
     void addRoute(int fromZone, int toZone, int expectedMinutes, int lateAfter, List<String> days) throws Exception {
+        addRoute(fromZone, toZone, expectedMinutes, lateAfter, days, LocalTime.now());
+    }
+
+    void addRoute(int fromZone, int toZone, int expectedMinutes, int lateAfter, List<String> days,
+                  LocalTime time) throws Exception {
         ScheduleEntry entry = new ScheduleEntry();
         entry.setDays(days);
-        entry.setTime("12:00");
+        entry.setTime(time.format(DateTimeFormatter.ofPattern("HH:mm")));
 
         Route route = new Route();
         route.setChildId(MIA);

@@ -11,6 +11,7 @@ import org.springframework.stereotype.Service;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.Comparator;
@@ -20,9 +21,13 @@ import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.stream.Stream;
 
 @Service
 public class TripServiceImpl implements TripService {
+
+    // A route only applies when the child leaves close to its scheduled time
+    private static final long MAX_MINUTES_FROM_SCHEDULE = 60;
 
     private final ChildService childService;
     private final RouteService routeService;
@@ -102,7 +107,7 @@ public class TripServiceImpl implements TripService {
         routeService.list().stream()
                 .filter(route -> route.getChildId().equals(trip.getChildId()))
                 .filter(route -> trip.getFromZone().equals(zoneName(route.getFromZoneId())))
-                .filter(route -> minutesFromSchedule(route, now) != Long.MAX_VALUE)
+                .filter(route -> minutesFromSchedule(route, now) <= MAX_MINUTES_FROM_SCHEDULE)
                 .min(Comparator.comparingLong(route -> minutesFromSchedule(route, now)))
                 .ifPresent(route -> {
                     trip.setPlannedTo(zoneName(route.getToZoneId()));
@@ -111,15 +116,24 @@ public class TripServiceImpl implements TripService {
                 });
     }
 
-    // Minutes between now and the closest time scheduled for today, Long.MAX_VALUE if none
+    // Minutes between now and the closest scheduled departure, Long.MAX_VALUE if none.
+    // Yesterday and tomorrow count too, for departures around midnight.
     private long minutesFromSchedule(Route route, LocalDateTime now) {
-        String today = now.getDayOfWeek().name().substring(0, 3);
+        LocalDate today = now.toLocalDate();
 
-        return route.getSchedule().stream()
-                .filter(entry -> entry.getDays().contains(today))
-                .mapToLong(entry -> Math.abs(Duration.between(LocalTime.parse(entry.getTime()), now.toLocalTime()).toMinutes()))
+        return Stream.of(today.minusDays(1), today, today.plusDays(1))
+                .flatMap(date -> departuresOn(route, date))
+                .mapToLong(departure -> Math.abs(Duration.between(departure, now).toMinutes()))
                 .min()
                 .orElse(Long.MAX_VALUE);
+    }
+
+    private Stream<LocalDateTime> departuresOn(Route route, LocalDate date) {
+        String day = date.getDayOfWeek().name().substring(0, 3);
+
+        return route.getSchedule().stream()
+                .filter(entry -> entry.getDays().contains(day))
+                .map(entry -> date.atTime(LocalTime.parse(entry.getTime())));
     }
 
     private String zoneName(Integer zoneId) {

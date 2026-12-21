@@ -6,6 +6,7 @@ import org.junit.jupiter.api.Test;
 
 import java.time.Duration;
 import java.time.LocalDate;
+import java.time.LocalTime;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -53,6 +54,37 @@ class TripTest extends ServiceTestBase {
         moveToStreet();
 
         assertNull(activeTrip().getPlannedTo());
+    }
+
+    @Test
+    void aRouteScheduledHoursAwayIsIgnoredAndGivesNoFalseLate() throws Exception {
+        addRoute(HOME, SCHOOL, 10, 5, EVERY_DAY, LocalTime.now().plusHours(3));
+        addRoute(HOME, SCHOOL, 10, 5, EVERY_DAY, LocalTime.now().minusHours(3));
+
+        moveToStreet();
+        activeTripStarted(Duration.ofMinutes(30));
+        tripService.checkLateTrips();
+
+        assertNull(activeTrip().getPlannedTo());
+        assertEquals(ChildStatus.SAFE, status());
+    }
+
+    @Test
+    void leavingALittleEarlyStillMatchesTheRoute() throws Exception {
+        addRoute(HOME, SCHOOL, 10, 5, EVERY_DAY, LocalTime.now().plusMinutes(45));
+
+        moveToStreet();
+
+        assertEquals("School", activeTrip().getPlannedTo());
+    }
+
+    @Test
+    void leavingALittleLateStillMatchesTheRoute() throws Exception {
+        addRoute(HOME, SCHOOL, 10, 5, EVERY_DAY, LocalTime.now().minusMinutes(45));
+
+        moveToStreet();
+
+        assertEquals("School", activeTrip().getPlannedTo());
     }
 
     @Test

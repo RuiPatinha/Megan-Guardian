@@ -84,7 +84,8 @@ A route contains:
 
 When a child leaves a safe zone, the backend starts a trip.
 It looks for a route belonging to that child, departing
-from the same zone and scheduled for that day.
+from the same zone and scheduled within 60 minutes of
+the departure.
 
 If several routes match, the one with the closest scheduled
 departure time is selected.
