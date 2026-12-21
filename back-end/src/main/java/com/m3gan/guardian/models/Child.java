@@ -1,11 +1,17 @@
 package com.m3gan.guardian.models;
 
+import jakarta.persistence.*;
+
 import com.m3gan.guardian.enums.ChildStatus;
 
 import java.time.Instant;
 
+@Entity
+@Table(name = "children")
 public class Child {
 
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Integer id;
     private String name;
     private Integer age;
@@ -13,7 +19,12 @@ public class Child {
     private Double lat;
     private Double lng;
     private Instant updatedAt;
+
+    // Not stored: it depends on the position and on the zones
+    @Transient
     private String location = "Unknown";
+
+    @Enumerated(EnumType.STRING)
     private ChildStatus status = ChildStatus.SAFE;
 
     public ChildStatus getStatus() {

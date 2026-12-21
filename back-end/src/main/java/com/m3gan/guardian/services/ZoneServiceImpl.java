@@ -3,59 +3,53 @@ package com.m3gan.guardian.services;
 import com.m3gan.guardian.exceptions.ChildNotFoundException;
 import com.m3gan.guardian.exceptions.ZoneNotFoundException;
 import com.m3gan.guardian.models.Zone;
-import org.springframework.context.annotation.Lazy;
+import com.m3gan.guardian.repositories.ChildRepository;
+import com.m3gan.guardian.repositories.ZoneRepository;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
-import java.util.*;
+import java.util.List;
 
 @Service
 public class ZoneServiceImpl implements ZoneService {
 
-    private final Map<Integer, Zone> zones = new LinkedHashMap<>();
-    private int nextId = 1;
+    private final ZoneRepository zoneRepository;
+    private final ChildRepository childRepository;
 
-    private final ChildService childService;
-    private final RouteService routeService;
-
-    public ZoneServiceImpl(ChildService childService, @Lazy RouteService routeService) {
-        this.childService = childService;
-        this.routeService = routeService;
-
-        // same places as the frontend fake data; children 1 and 2 are the samples in ChildServiceImpl
-        addSample("Home", 38.7139, -9.1334, 100, 1, 2);
-        addSample("School", 38.7223, -9.1393, 150, 1, 2);
-        addSample("Grandma's house", 38.708, -9.145, 80, 1, 2);
-        addSample("Soccer field", 38.715, -9.13, 50, 1);
-        addSample("Maya's house", 38.72, -9.14, 50, 2);
+    public ZoneServiceImpl(ZoneRepository zoneRepository, ChildRepository childRepository) {
+        this.zoneRepository = zoneRepository;
+        this.childRepository = childRepository;
     }
 
     @Override
+    @Transactional(readOnly = true)
     public List<Zone> list() {
-        return new ArrayList<>(zones.values());
+        return zoneRepository.findAllByOrderById();
     }
 
     @Override
+    @Transactional(readOnly = true)
     public List<Zone> listByChild(Integer childId) throws ChildNotFoundException {
-        childService.get(childId);
-
-        return zones.values().stream()
-                .filter(zone -> zone.getChildIds().contains(childId))
-                .toList();
+        if (!childRepository.existsById(childId)) {
+            throw new ChildNotFoundException();
+        }
+        return zoneRepository.findByChild(childId);
     }
 
     @Override
+    @Transactional(readOnly = true)
     public Zone get(Integer id) throws ZoneNotFoundException {
-        return Optional.ofNullable(zones.get(id)).orElseThrow(ZoneNotFoundException::new);
+        return zoneRepository.findById(id).orElseThrow(ZoneNotFoundException::new);
     }
 
     @Override
+    @Transactional
     public Zone add(Zone zone) {
-        zone.setId(nextId++);
-        zones.put(zone.getId(), zone);
-        return zone;
+        return zoneRepository.save(zone);
     }
 
     @Override
+    @Transactional
     public Zone update(Integer id, Zone zone) throws ZoneNotFoundException {
         Zone existing = get(id);
         existing.setName(zone.getName());
@@ -65,40 +59,28 @@ public class ZoneServiceImpl implements ZoneService {
         return existing;
     }
 
+    // The database also deletes the routes that use the zone
     @Override
+    @Transactional
     public void delete(Integer id) throws ZoneNotFoundException {
-        Optional.ofNullable(zones.remove(id)).orElseThrow(ZoneNotFoundException::new);
-        routeService.deleteByZone(id);
+        zoneRepository.delete(get(id));
     }
 
     @Override
+    @Transactional
     public void assignChild(Integer zoneId, Integer childId) throws ZoneNotFoundException, ChildNotFoundException {
-        Zone zone = get(zoneId);
-        childService.get(childId);
-        zone.getChildIds().add(childId);
+        lockChild(childId);
+        get(zoneId).getChildIds().add(childId);
     }
 
     @Override
+    @Transactional
     public void removeChild(Integer zoneId, Integer childId) throws ZoneNotFoundException, ChildNotFoundException {
-        Zone zone = get(zoneId);
-        childService.get(childId);
-        zone.getChildIds().remove(childId);
+        lockChild(childId);
+        get(zoneId).getChildIds().remove(childId);
     }
 
-    @Override
-    public void removeChildFromAllZones(Integer childId) {
-        zones.values().forEach(zone -> zone.getChildIds().removeIf(id -> id.equals(childId)));
-    }
-
-    private void addSample(String name, double lat, double lng, double radius, Integer... childIds) {
-        Zone zone = new Zone();
-        zone.setId(nextId++);
-        zone.setName(name);
-        zone.setLat(lat);
-        zone.setLng(lng);
-        zone.setRadius(radius);
-        zone.getChildIds().addAll(Arrays.asList(childIds));
-
-        zones.put(zone.getId(), zone);
+    private void lockChild(Integer childId) throws ChildNotFoundException {
+        childRepository.findForUpdate(childId).orElseThrow(ChildNotFoundException::new);
     }
 }

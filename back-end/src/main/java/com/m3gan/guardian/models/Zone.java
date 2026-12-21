@@ -1,17 +1,27 @@
 package com.m3gan.guardian.models;
 
+import jakarta.persistence.*;
+
 import java.util.LinkedHashSet;
 import java.util.Set;
 
 // A zone is shared: it keeps the ids of the children assigned to it
+@Entity
+@Table(name = "zones")
 public class Zone {
 
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Integer id;
     private String name;
     private double lat;
     private double lng;
     private double radius; // meters
-    private final Set<Integer> childIds = new LinkedHashSet<>();
+
+    @ElementCollection(fetch = FetchType.EAGER)
+    @CollectionTable(name = "zone_children", joinColumns = @JoinColumn(name = "zone_id"))
+    @Column(name = "child_id")
+    private Set<Integer> childIds = new LinkedHashSet<>();
 
     public Integer getId() {
         return id;

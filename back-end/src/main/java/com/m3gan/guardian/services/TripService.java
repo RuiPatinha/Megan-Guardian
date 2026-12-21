@@ -15,4 +15,7 @@ public interface TripService {
     Optional<Trip> getActive(Integer childId) throws ChildNotFoundException;
 
     List<Trip> list(Integer childId) throws ChildNotFoundException;
+
+    /** Marks the children as LATE when their trip takes too long. */
+    void checkLateTrips();
 }

@@ -1,9 +1,15 @@
 package com.m3gan.guardian.models;
 
+import jakarta.persistence.*;
+
 import java.time.Instant;
 
+@Entity
+@Table(name = "trips")
 public class Trip {
 
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Integer id;
     private Integer childId;
     private String fromZone;

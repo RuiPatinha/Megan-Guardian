@@ -22,7 +22,4 @@ public interface EventService {
     Event add(Event event);
 
     Event markRead(Integer id, boolean read) throws EventNotFoundException;
-
-    /** Deletes all events of a child. Used when the child is deleted. */
-    void deleteByChild(Integer childId);
 }

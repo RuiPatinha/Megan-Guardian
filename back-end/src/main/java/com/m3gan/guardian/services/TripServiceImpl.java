@@ -2,12 +2,14 @@ package com.m3gan.guardian.services;
 
 import com.m3gan.guardian.enums.ChildStatus;
 import com.m3gan.guardian.exceptions.ChildNotFoundException;
-import com.m3gan.guardian.models.Child;
 import com.m3gan.guardian.models.Route;
 import com.m3gan.guardian.models.Trip;
 import com.m3gan.guardian.models.Zone;
+import com.m3gan.guardian.repositories.ChildRepository;
+import com.m3gan.guardian.repositories.TripRepository;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Duration;
 import java.time.Instant;
@@ -16,11 +18,7 @@ import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.Comparator;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.CopyOnWriteArrayList;
-import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.Stream;
 
 @Service
@@ -33,32 +31,39 @@ public class TripServiceImpl implements TripService {
     private final RouteService routeService;
     private final ZoneService zoneService;
 
-    private final Map<Integer, Trip> activeTrips = new ConcurrentHashMap<>();
-    private final List<Trip> finishedTrips = new CopyOnWriteArrayList<>();
-    private final AtomicInteger nextId = new AtomicInteger(1);
+    private final TripRepository tripRepository;
+    private final ChildRepository childRepository;
 
-    public TripServiceImpl(ChildService childService, RouteService routeService,ZoneService zoneService) {
+    public TripServiceImpl(ChildService childService, RouteService routeService, ZoneService zoneService,
+                           TripRepository tripRepository, ChildRepository childRepository) {
         this.childService = childService;
         this.routeService = routeService;
         this.zoneService = zoneService;
+        this.tripRepository = tripRepository;
+        this.childRepository = childRepository;
     }
 
     @Override
+    @Transactional
     public void start(Integer childId, String fromZone) {
+        if (tripRepository.findActive(childId).isPresent()) {
+            return;
+        }
+
         Trip trip = new Trip();
-        trip.setId(nextId.getAndIncrement());
         trip.setChildId(childId);
         trip.setFromZone(fromZone);
         trip.setLeftAt(Instant.now());
 
         applyRoute(trip);
 
-        activeTrips.putIfAbsent(childId, trip);
+        tripRepository.save(trip);
     }
 
     @Override
+    @Transactional
     public void finish(Integer childId, String toZone) {
-        Trip trip = activeTrips.remove(childId);
+        Trip trip = tripRepository.findActive(childId).orElse(null);
 
         if (trip == null) {
             return;
@@ -70,35 +75,43 @@ public class TripServiceImpl implements TripService {
         if (toZone.equals(trip.getPlannedTo())) {
             trip.setResult(resultOf(trip));
         }
-        finishedTrips.add(trip);
-        changeStatus(childId, ChildStatus.LATE, ChildStatus.SAFE);
+
+        childRepository.findForUpdate(childId)
+                .filter(child -> child.getStatus() == ChildStatus.LATE)
+                .ifPresent(child -> child.setStatus(ChildStatus.SAFE));
     }
 
     @Override
+    @Transactional(readOnly = true)
     public Optional<Trip> getActive(Integer childId) throws ChildNotFoundException {
         childService.get(childId);
-        return Optional.ofNullable(activeTrips.get(childId));
+        return tripRepository.findActive(childId);
     }
 
     @Override
+    @Transactional(readOnly = true)
     public List<Trip> list(Integer childId) throws ChildNotFoundException {
         childService.get(childId);
-
-        return finishedTrips.stream()
-                .filter(trip -> trip.getChildId().equals(childId))
-                .sorted(Comparator.comparing(Trip::getArrivedAt).reversed())
-                .toList();
+        return tripRepository.findByChildIdAndArrivedAtIsNotNullOrderByArrivedAtDesc(childId);
     }
 
     // Called by Spring every 5 seconds
+    @Override
     @Scheduled(fixedRate = 5000)
+    @Transactional
     public void checkLateTrips() {
-        activeTrips.forEach((childId, trip) -> {
-            if (trip.getExpectedMinutes() != null && secondsSince(trip, Instant.now()) > limitSeconds(trip)) {
-                // Only a SAFE child becomes LATE, an ALERT is never hidden
-                changeStatus(childId, ChildStatus.SAFE, ChildStatus.LATE);
-            }
-        });
+        for (Integer childId : tripRepository.findChildrenWithActiveTrip()) {
+            // The trip is read after the lock, because the child may have just arrived
+            childRepository.findForUpdate(childId)
+                    // Only a SAFE child becomes LATE, an ALERT is never hidden
+                    .filter(child -> child.getStatus() == ChildStatus.SAFE)
+                    .filter(child -> tripRepository.findActive(childId).filter(this::isLate).isPresent())
+                    .ifPresent(child -> child.setStatus(ChildStatus.LATE));
+        }
+    }
+
+    private boolean isLate(Trip trip) {
+        return trip.getExpectedMinutes() != null && secondsSince(trip, Instant.now()) > limitSeconds(trip);
     }
 
     private void applyRoute(Trip trip) {
@@ -159,16 +172,5 @@ public class TripServiceImpl implements TripService {
             return "late";
         }
         return seconds < trip.getExpectedMinutes() * 60L ? "early" : "on time";
-    }
-
-    private void changeStatus(Integer childId, ChildStatus from, ChildStatus to) {
-        try {
-            Child child = childService.get(childId);
-            if (child.getStatus() == from) {
-                child.setStatus(to);
-            }
-        } catch (ChildNotFoundException e) {
-            // The child may no longer exist
-        }
     }
 }

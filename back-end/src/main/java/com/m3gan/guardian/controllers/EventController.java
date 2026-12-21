@@ -3,19 +3,17 @@ package com.m3gan.guardian.controllers;
 import com.m3gan.guardian.converters.EventToEventDto;
 import com.m3gan.guardian.dtos.EventDto;
 import com.m3gan.guardian.dtos.EventReadDto;
-import com.m3gan.guardian.enums.ChildStatus;
 import com.m3gan.guardian.exceptions.ChildNotFoundException;
 import com.m3gan.guardian.exceptions.EventNotFoundException;
 import com.m3gan.guardian.models.Event;
-import com.m3gan.guardian.enums.EventType;
 import com.m3gan.guardian.services.ChildService;
 import com.m3gan.guardian.services.EventService;
+import com.m3gan.guardian.services.SosService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.*;
-import com.m3gan.guardian.models.Child;
 
 import java.util.List;
 
@@ -25,11 +23,14 @@ public class EventController {
 
     private final EventService eventService;
     private final ChildService childService;
+    private final SosService sosService;
     private final EventToEventDto eventToEventDto;
 
-    public EventController(EventService eventService, ChildService childService, EventToEventDto eventToEventDto) {
+    public EventController(EventService eventService, ChildService childService, SosService sosService,
+                           EventToEventDto eventToEventDto) {
         this.eventService = eventService;
         this.childService = childService;
+        this.sosService = sosService;
         this.eventToEventDto = eventToEventDto;
     }
 
@@ -74,16 +75,7 @@ public class EventController {
     @PostMapping("/children/{id}/sos")
     public ResponseEntity<EventDto> sos(@PathVariable Integer id) {
         try {
-            Child child = childService.get(id);
-            child.setStatus(ChildStatus.ALERT);
-
-            Event event = new Event();
-            event.setChildId(id);
-            event.setType(EventType.ALERT);
-            event.setZone(null);
-            event.setRead(false);
-
-            Event saved = eventService.add(event);
+            Event saved = sosService.report(id);
             return new ResponseEntity<>(eventToEventDto.convert(saved), HttpStatus.CREATED);
 
         } catch (ChildNotFoundException e) {
@@ -94,15 +86,7 @@ public class EventController {
     @DeleteMapping("/children/{id}/sos")
     public ResponseEntity<Void> resolveSos(@PathVariable Integer id) {
         try {
-            Child child = childService.get(id);
-
-            eventService.listByChild(id).stream()
-                    .filter(event -> event.getType() == EventType.ALERT)
-                    .forEach(event -> event.setRead(true));
-
-            if (child.getStatus() == ChildStatus.ALERT) {
-                child.setStatus(ChildStatus.SAFE);
-            }
+            sosService.resolve(id);
             return new ResponseEntity<>(HttpStatus.NO_CONTENT);
 
         } catch (ChildNotFoundException e) {

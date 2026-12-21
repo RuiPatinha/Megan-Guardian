@@ -5,8 +5,10 @@ import com.m3gan.guardian.models.Child;
 import com.m3gan.guardian.models.Event;
 import com.m3gan.guardian.enums.EventType;
 import com.m3gan.guardian.models.Zone;
+import com.m3gan.guardian.repositories.ChildRepository;
 import com.m3gan.guardian.utils.GeoUtils;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
 import java.util.ArrayList;
@@ -21,21 +23,22 @@ import java.util.List;
 @Service
 public class LocationServiceImpl implements LocationService {
 
-    private final ChildService childService;
+    private final ChildRepository childRepository;
     private final ZoneService zoneService;
     private final EventService eventService;
     private final TripService tripService;
 
-    public LocationServiceImpl(ChildService childService, ZoneService zoneService, EventService eventService, TripService tripService) {
-        this.childService = childService;
+    public LocationServiceImpl(ChildRepository childRepository, ZoneService zoneService, EventService eventService, TripService tripService) {
+        this.childRepository = childRepository;
         this.zoneService = zoneService;
         this.eventService = eventService;
         this.tripService = tripService;
     }
 
     @Override
+    @Transactional
     public Child move(Integer childId, double lat, double lng) throws ChildNotFoundException {
-        Child child = childService.get(childId);
+        Child child = childRepository.findForUpdate(childId).orElseThrow(ChildNotFoundException::new);
         // The first position only sets the starting point, it creates no events
         boolean hasPrevious = child.getLat() != null && child.getLng() != null;
         String location = "Unknown";

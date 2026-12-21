@@ -90,15 +90,16 @@ public class SimulationServiceImpl implements SimulationService {
         double lat = walk.startLat + (walk.endLat - walk.startLat) * progress;
         double lng = walk.startLng + (walk.endLng - walk.startLng) * progress;
 
+        // Removed before the last move, so an error there does not leave the walk running
+        if (walk.step >= STEPS) {
+            walks.remove(childId, walk);
+        }
+
         try {
             locationService.move(childId, lat, lng);
 
         } catch (ChildNotFoundException e) {
             // The child was deleted during the walk
-            walks.remove(childId, walk);
-        }
-
-        if (walk.step >= STEPS) {
             walks.remove(childId, walk);
         }
     }

@@ -3,68 +3,62 @@ package com.m3gan.guardian.services;
 import com.m3gan.guardian.exceptions.ChildNotFoundException;
 import com.m3gan.guardian.models.Child;
 import com.m3gan.guardian.models.Zone;
+import com.m3gan.guardian.repositories.ChildRepository;
+import com.m3gan.guardian.repositories.ZoneRepository;
 import com.m3gan.guardian.utils.GeoUtils;
-import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
-import java.time.Instant;
-import java.util.*;
+import java.util.List;
 
 @Service
 public class ChildServiceImpl implements ChildService {
 
-    private final Map<Integer, Child> children = new LinkedHashMap<>();
-    private int nextId = 1;
+    private final ChildRepository childRepository;
+    private final ZoneRepository zoneRepository;
 
-    private final EventService eventService;
-    private final ZoneService zoneService;
-    private final RouteService routeService;
-
-    // @Lazy: these services depend on ChildService, without it the beans depend on each other
-    public ChildServiceImpl(EventService eventService, @Lazy ZoneService zoneService, @Lazy RouteService routeService) {
-        this.eventService = eventService;
-        this.zoneService = zoneService;
-        this.routeService = routeService;
-        addSample("Leo", 10, 38.7223, -9.1393);
-        addSample("Mia", 8, 38.7139, -9.1334);
+    public ChildServiceImpl(ChildRepository childRepository, ZoneRepository zoneRepository) {
+        this.childRepository = childRepository;
+        this.zoneRepository = zoneRepository;
     }
 
     @Override
+    @Transactional(readOnly = true)
     public List<Child> list() {
-        children.values().forEach(this::refreshLocation);
-        return new ArrayList<>(children.values());
+        List<Child> children = childRepository.findAllByOrderById();
+        List<Zone> zones = zoneRepository.findAllByOrderById();
+        children.forEach(child -> refreshLocation(child, zones));
+        return children;
     }
 
     @Override
+    @Transactional(readOnly = true)
     public Child get(Integer id) throws ChildNotFoundException {
-        Child child = Optional.ofNullable(children.get(id)).orElseThrow(ChildNotFoundException::new);
-        refreshLocation(child);
+        Child child = childRepository.findById(id).orElseThrow(ChildNotFoundException::new);
+        refreshLocation(child, zoneRepository.findByChild(id));
         return child;
     }
 
     @Override
+    @Transactional
     public Child add(Child child) {
         if (child.getAge() == null) {
             child.setAge(0);
         }
-        child.setId(nextId++);
-        children.put(child.getId(), child);
-        return child;
+        return childRepository.save(child);
     }
 
+    // The database also deletes the child's events, trips, routes and zone assignments
     @Override
+    @Transactional
     public void delete(Integer id) throws ChildNotFoundException {
-        Optional.ofNullable(children.remove(id)).orElseThrow(ChildNotFoundException::new);
-
-        // cleanup: only reached if the child existed (a 404 deletes nothing)
-        zoneService.removeChildFromAllZones(id);
-        eventService.deleteByChild(id);
-        routeService.deleteByChild(id);
+        childRepository.delete(childRepository.findForUpdate(id).orElseThrow(ChildNotFoundException::new));
     }
 
     @Override
+    @Transactional
     public Child update(Integer id, Child child) throws ChildNotFoundException {
-        Child existing = get(id);
+        Child existing = childRepository.findForUpdate(id).orElseThrow(ChildNotFoundException::new);
         existing.setName(child.getName());
 
         if (child.getAge() != null) {
@@ -73,15 +67,16 @@ public class ChildServiceImpl implements ChildService {
         if (child.getAvatarId() != null) {
             existing.setAvatarId(child.getAvatarId());
         }
+        refreshLocation(existing, zoneRepository.findByChild(id));
         return existing;
     }
 
-    private void refreshLocation(Child child) {
+    private void refreshLocation(Child child, List<Zone> zones) {
         if (child.getLat() == null || child.getLng() == null) {
             return;
         }
 
-        String location = zoneService.list().stream()
+        String location = zones.stream()
                 .filter(zone -> zone.getChildIds().contains(child.getId()))
                 .filter(zone -> GeoUtils.distanceInMeters(child.getLat(), child.getLng(), zone.getLat(), zone.getLng()) <= zone.getRadius())
                 .map(Zone::getName)
@@ -89,18 +84,5 @@ public class ChildServiceImpl implements ChildService {
                 .orElse("Unknown");
 
         child.setLocation(location);
-    }
-
-
-    private void addSample(String name, int age, double lat, double lng) {
-        Child child = new Child();
-        child.setId(nextId++);
-        child.setName(name);
-        child.setAge(age);
-        child.setLat(lat);
-        child.setLng(lng);
-        child.setUpdatedAt(Instant.now());
-
-        children.put(child.getId(), child);
     }
 }

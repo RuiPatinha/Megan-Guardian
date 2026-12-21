@@ -1,16 +1,19 @@
 package com.m3gan.guardian.services;
 
+import com.m3gan.guardian.TestDatabase;
+import com.m3gan.guardian.config.SampleData;
 import com.m3gan.guardian.controllers.EventController;
-import com.m3gan.guardian.converters.EventToEventDto;
 import com.m3gan.guardian.enums.ChildStatus;
 import com.m3gan.guardian.models.Event;
 import com.m3gan.guardian.models.Route;
 import com.m3gan.guardian.models.ScheduleEntry;
 import com.m3gan.guardian.models.Trip;
+import com.m3gan.guardian.repositories.TripRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.test.annotation.DirtiesContext;
-import org.springframework.test.context.junit.jupiter.SpringJUnitConfig;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.context.annotation.Import;
+import org.springframework.jdbc.core.JdbcTemplate;
 
 import java.time.Duration;
 import java.time.Instant;
@@ -20,16 +23,12 @@ import java.util.Comparator;
 import java.util.List;
 
 /**
- * Real services with the sample data, recreated for every test.
- * Scheduling is not enabled here, so nothing changes in the background:
+ * The whole application on a real PostgreSQL, with the sample data recreated for every test.
+ * Scheduling is off, so nothing changes in the background:
  * the tests call checkLateTrips() themselves.
  */
-@SpringJUnitConfig({
-        ChildServiceImpl.class, ZoneServiceImpl.class, EventServiceImpl.class,
-        RouteServiceImpl.class, TripServiceImpl.class, LocationServiceImpl.class,
-        EventController.class, EventToEventDto.class
-})
-@DirtiesContext(classMode = DirtiesContext.ClassMode.BEFORE_EACH_TEST_METHOD)
+@SpringBootTest(properties = "guardian.scheduling.enabled=false")
+@Import(TestDatabase.class)
 abstract class ServiceTestBase {
 
     // Mia starts at Home and has no sample routes
@@ -44,14 +43,20 @@ abstract class ServiceTestBase {
     @Autowired ZoneService zoneService;
     @Autowired EventService eventService;
     @Autowired RouteService routeService;
-    @Autowired TripServiceImpl tripService;
+    @Autowired TripService tripService;
     @Autowired LocationService locationService;
     @Autowired EventController eventController;
+
+    @Autowired TripRepository tripRepository;
+    @Autowired SampleData sampleData;
+    @Autowired JdbcTemplate jdbc;
 
     private int lastSampleEventId;
 
     @BeforeEach
-    void rememberSampleEvents() {
+    void recreateSampleData() {
+        jdbc.execute("TRUNCATE children, zones RESTART IDENTITY CASCADE");
+        sampleData.run(null);
         lastSampleEventId = eventService.list().stream().mapToInt(Event::getId).max().orElse(0);
     }
 
@@ -99,7 +104,9 @@ abstract class ServiceTestBase {
 
     // Pretends the active trip started earlier, so the tests do not have to wait
     void activeTripStarted(Duration ago) throws Exception {
-        activeTrip().setLeftAt(Instant.now().minus(ago));
+        Trip trip = activeTrip();
+        trip.setLeftAt(Instant.now().minus(ago));
+        tripRepository.save(trip);
     }
 
     ChildStatus status() throws Exception {

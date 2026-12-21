@@ -1,16 +1,28 @@
 package com.m3gan.guardian.models;
 
+import jakarta.persistence.*;
+
 import com.m3gan.guardian.enums.EventType;
 
 import java.time.Instant;
 
+@Entity
+@Table(name = "events")
 public class Event {
 
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Integer id;
     private Integer childId;
+
+    @Enumerated(EnumType.STRING)
     private EventType type;
     private String zone;
+
+    @Column(name = "occurred_at")
     private Instant time;
+
+    @Column(name = "is_read")
     private boolean read;
 
     public Integer getId() {

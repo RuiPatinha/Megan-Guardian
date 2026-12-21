@@ -1,10 +1,16 @@
 package com.m3gan.guardian.models;
 
+import jakarta.persistence.*;
+
 import java.util.ArrayList;
 import java.util.List;
 
+@Entity
+@Table(name = "routes")
 public class Route {
 
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Integer id;
     private Integer childId;
     private Integer fromZoneId;
@@ -68,5 +74,8 @@ public class Route {
         this.id = id;
     }
 
+    @OneToMany(cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.EAGER)
+    @JoinColumn(name = "route_id", nullable = false)
+    @OrderColumn(name = "position", nullable = false)
     private List<ScheduleEntry> schedule = new ArrayList<>();
 }

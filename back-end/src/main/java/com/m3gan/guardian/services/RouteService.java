@@ -20,8 +20,4 @@ public interface RouteService {
             ZoneNotFoundException, InvalidRouteException;
 
     void delete(Integer id) throws RouteNotFoundException;
-
-    void deleteByChild(Integer childId);
-
-    void deleteByZone(Integer zoneId);
 }

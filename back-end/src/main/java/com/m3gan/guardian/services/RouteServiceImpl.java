@@ -5,87 +5,68 @@ import com.m3gan.guardian.exceptions.InvalidRouteException;
 import com.m3gan.guardian.exceptions.RouteNotFoundException;
 import com.m3gan.guardian.exceptions.ZoneNotFoundException;
 import com.m3gan.guardian.models.Route;
-import com.m3gan.guardian.models.ScheduleEntry;
+import com.m3gan.guardian.repositories.RouteRepository;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
-import java.util.Comparator;
 import java.util.List;
-import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.atomic.AtomicInteger;
 
 @Service
 public class RouteServiceImpl implements RouteService {
 
     private final ChildService childService;
     private final ZoneService zoneService;
+    private final RouteRepository routeRepository;
 
-    private final Map<Integer, Route> routes = new ConcurrentHashMap<>();
-    private final AtomicInteger nextId = new AtomicInteger(1);
-
-    public RouteServiceImpl(ChildService childService, ZoneService zoneService) {
+    public RouteServiceImpl(ChildService childService, ZoneService zoneService, RouteRepository routeRepository) {
         this.childService = childService;
         this.zoneService = zoneService;
-
-        // sample data: Leo goes from Home (1) to School (2) and back
-        addSample(1, 1, 2, "08:00", 5, 5);
-        // short limit, so a late trip can be shown in a demo
-        addSample(1, 2, 1, "17:00", 1, 0);
+        this.routeRepository = routeRepository;
     }
 
     @Override
+    @Transactional(readOnly = true)
     public List<Route> list() {
-        return routes.values().stream()
-                .sorted(Comparator.comparing(Route::getId))
-                .toList();
+        return routeRepository.findAllByOrderById();
     }
 
     @Override
+    @Transactional(readOnly = true)
     public List<Route> listByChild(Integer childId) throws ChildNotFoundException {
         childService.get(childId);
-
-        return list().stream()
-                .filter(route -> route.getChildId().equals(childId))
-                .toList();
+        return routeRepository.findByChildIdOrderById(childId);
     }
 
     @Override
+    @Transactional
     public Route add(Route route) throws ChildNotFoundException, ZoneNotFoundException, InvalidRouteException {
         validate(route);
-        route.setId(nextId.getAndIncrement());
-        routes.put(route.getId(), route);
-        return route;
+        return routeRepository.save(route);
     }
 
     @Override
+    @Transactional
     public Route update(Integer id, Route route) throws RouteNotFoundException, ChildNotFoundException,
             ZoneNotFoundException, InvalidRouteException {
 
-        if (!routes.containsKey(id)) {
-            throw new RouteNotFoundException();
-        }
+        Route existing = routeRepository.findById(id).orElseThrow(RouteNotFoundException::new);
         validate(route);
-        route.setId(id);
-        routes.put(id, route);
-        return route;
+
+        existing.setChildId(route.getChildId());
+        existing.setFromZoneId(route.getFromZoneId());
+        existing.setToZoneId(route.getToZoneId());
+        existing.setExpectedMinutes(route.getExpectedMinutes());
+        existing.setLateAfter(route.getLateAfter());
+        // Changed in place, so the old schedule entries are deleted
+        existing.getSchedule().clear();
+        existing.getSchedule().addAll(route.getSchedule());
+        return existing;
     }
 
     @Override
+    @Transactional
     public void delete(Integer id) throws RouteNotFoundException {
-        if (routes.remove(id) == null) {
-            throw new RouteNotFoundException();
-        }
-    }
-
-    @Override
-    public void deleteByChild(Integer childId) {
-        routes.values().removeIf(route -> route.getChildId().equals(childId));
-    }
-
-    @Override
-    public void deleteByZone(Integer zoneId) {
-        routes.values().removeIf(route ->
-                route.getFromZoneId().equals(zoneId) || route.getToZoneId().equals(zoneId));
+        routeRepository.delete(routeRepository.findById(id).orElseThrow(RouteNotFoundException::new));
     }
 
     private void validate(Route route) throws ChildNotFoundException, ZoneNotFoundException, InvalidRouteException {
@@ -96,22 +77,5 @@ public class RouteServiceImpl implements RouteService {
         if (route.getFromZoneId().equals(route.getToZoneId())) {
             throw new InvalidRouteException("Departure and destination must be different");
         }
-    }
-
-    private void addSample(Integer childId, Integer fromZoneId, Integer toZoneId, String time,
-                           int expectedMinutes, int lateAfter) {
-        ScheduleEntry entry = new ScheduleEntry();
-        entry.setDays(List.of("MON", "TUE", "WED", "THU", "FRI"));
-        entry.setTime(time);
-
-        Route route = new Route();
-        route.setId(nextId.getAndIncrement());
-        route.setChildId(childId);
-        route.setFromZoneId(fromZoneId);
-        route.setToZoneId(toZoneId);
-        route.setExpectedMinutes(expectedMinutes);
-        route.setLateAfter(lateAfter);
-        route.setSchedule(List.of(entry));
-        routes.put(route.getId(), route);
     }
 }
