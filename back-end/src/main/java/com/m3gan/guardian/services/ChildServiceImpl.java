@@ -44,6 +44,9 @@ public class ChildServiceImpl implements ChildService {
 
     @Override
     public Child add(Child child) {
+        if (child.getAge() == null) {
+            child.setAge(0);
+        }
         child.setId(nextId++);
         children.put(child.getId(), child);
         return child;
@@ -63,8 +66,10 @@ public class ChildServiceImpl implements ChildService {
     public Child update(Integer id, Child child) throws ChildNotFoundException {
         Child existing = get(id);
         existing.setName(child.getName());
-        existing.setAge(child.getAge());
 
+        if (child.getAge() != null) {
+            existing.setAge(child.getAge());
+        }
         if (child.getAvatarId() != null) {
             existing.setAvatarId(child.getAvatarId());
         }

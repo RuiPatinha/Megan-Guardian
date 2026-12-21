@@ -18,7 +18,7 @@ public class ChildDto {
 
     @Min(value = 0, message = "Age must be at least 0")
     @Max(value = 17, message = "Age must be at most 17")
-    private int age;
+    private Integer age;
 
     @Pattern(regexp = "initial|footballer|astronaut|robot|ballerina|princess|artist", message = "Invalid avatar")
     private String avatarId;
@@ -44,11 +44,11 @@ public class ChildDto {
         this.name = name;
     }
 
-    public int getAge() {
+    public Integer getAge() {
         return age;
     }
 
-    public void setAge(int age) {
+    public void setAge(Integer age) {
         this.age = age;
     }
 
