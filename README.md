@@ -42,7 +42,7 @@ requires their attention.
 - **Languages:** Java 17, JavaScript, HTML, CSS
 - **Backend:** Spring Boot, Maven, REST API
 - **Frontend:** Vanilla JavaScript single-page application
-- **Maps:** Leaflet, CARTO, OpenStreetMap
+- **Maps:** Leaflet, OpenStreetMap
 - **Collaboration:** Git, GitHub, Discord
 
 ## Getting Started

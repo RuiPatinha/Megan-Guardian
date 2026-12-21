@@ -1,9 +1,8 @@
-// CARTO basemap key (free plan). Don't push this to a public repo.
-const CARTO_KEY = "cb1_5n9w_1_b564c2b93ff234044f687bd1";
+// OpenStreetMap needs no API key. Dark mode is done in styles.css.
+const TILE_URL = "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
 
 const MAP_STYLES = {
     light: {
-        tiles: "light_all",
         zone: "#21734d",
         outline: "#ffffff",
         statuses: {
@@ -13,7 +12,6 @@ const MAP_STYLES = {
         }
     },
     dark: {
-        tiles: "dark_all",
         zone: "#7ee0b5",
         outline: "#101823",
         statuses: {
@@ -28,12 +26,6 @@ function getTheme() {
     return document.documentElement.dataset.theme === "dark"
         ? "dark"
         : "light";
-}
-
-function getTileUrl(theme) {
-    const style = MAP_STYLES[theme].tiles;
-
-    return `https://basemaps.cartocdn.com/rastertiles/${style}/{z}/{x}/{y}.png?key=${CARTO_KEY}`;
 }
 
 function hasPosition(item) {
@@ -92,8 +84,8 @@ export function createMap(
         zoom
     );
 
-    const tiles = L.tileLayer(getTileUrl(currentTheme), {
-        attribution: "&copy; OpenStreetMap contributors &copy; CARTO",
+    L.tileLayer(TILE_URL, {
+        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
         maxZoom: 19
     }).addTo(map);
 
@@ -178,7 +170,7 @@ export function createMap(
         map.updateChildStatus(child);
     };
 
-    // Update the basemap without recreating the map.
+    // Update the map colours without recreating the map.
     const themeObserver = new MutationObserver(() => {
         const nextTheme = getTheme();
 
@@ -186,9 +178,6 @@ export function createMap(
 
         currentTheme = nextTheme;
         style = MAP_STYLES[currentTheme];
-
-        tiles.setUrl(getTileUrl(currentTheme));
-
 
         zoneLayers.forEach(({ area, pin }) => {
             area.setStyle({

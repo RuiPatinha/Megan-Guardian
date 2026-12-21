@@ -157,7 +157,7 @@ and daily views.
 Leaflet is used to display interactive maps, child markers
 and safe zone boundaries.
 
-Map tiles are provided by CARTO and OpenStreetMap.
+Map tiles are provided by OpenStreetMap.
 
 ### Themes
 

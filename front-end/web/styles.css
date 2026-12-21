@@ -1646,6 +1646,15 @@ a.brand:focus-visible,
 
 /* ---------- Map labels ---------- */
 
+/* Soften the basemap so zones and markers stand out. */
+.leaflet-tile-pane {
+    filter: grayscale(0.6) opacity(0.75);
+}
+
+:root[data-theme="dark"] .leaflet-tile-pane {
+    filter: invert(1) hue-rotate(180deg) grayscale(0.6) brightness(0.85);
+}
+
 .leaflet-tooltip.guardian-child-label {
     background: var(--surface);
     color: var(--text);
