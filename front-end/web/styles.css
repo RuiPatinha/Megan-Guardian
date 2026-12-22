@@ -582,7 +582,7 @@ body {
 
 /* Mobile navigation */
 
-@media (max-width: 900px) {
+@media (max-width: 1000px) {
     #app > header {
         flex-wrap: wrap;
         padding: 12px 16px;
@@ -5068,4 +5068,75 @@ a.brand:focus-visible,
     .sos-alert-icon {
         animation: none;
     }
+}
+
+/* ---------- Login ---------- */
+
+.logged-out .menu-toggle,
+.logged-out #main-navigation,
+#app > header.menu-open.logged-out #main-navigation {
+    display: none;
+}
+
+.auth-page {
+    display: grid;
+    place-items: center;
+    padding: 24px 0;
+}
+
+.auth-panel {
+    display: grid;
+    gap: 20px;
+    width: 100%;
+    max-width: 420px;
+    box-sizing: border-box;
+    padding: 28px;
+}
+
+.auth-panel h1,
+.auth-panel p {
+    margin: 0;
+}
+
+.auth-panel h1 {
+    margin-bottom: 6px;
+}
+
+.auth-panel .btn {
+    width: 100%;
+}
+
+.auth-panel .btn:disabled {
+    opacity: 0.6;
+    cursor: default;
+}
+
+.auth-panel .profile-feedback:empty {
+    display: none;
+}
+
+.auth-hint {
+    font-size: 13px;
+}
+
+.auth-switch {
+    font-size: 14px;
+}
+
+.auth-switch a {
+    color: var(--accent);
+    font-weight: 600;
+}
+
+.auth-demo {
+    display: grid;
+    gap: 10px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+    font-size: 13px;
+}
+
+.auth-retry {
+    justify-self: start;
+    align-self: flex-start;
 }

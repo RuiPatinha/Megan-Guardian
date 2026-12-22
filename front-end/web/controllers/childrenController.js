@@ -42,6 +42,8 @@ export async function init() {
             onBack: () => router.navigateTo("/"),
         });
     } catch (error) {
+        if (location.pathname !== "/children") return;
+
         const main = document.getElementById("main-content");
         main.textContent = "Unable to load children. Check your connection and try again.";
         console.error(error);

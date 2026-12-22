@@ -6,6 +6,7 @@ const CHECK_INTERVAL_MS = 2000; // 2 seconds
 
 const lastStatus = new Map();
 let started = false;
+let run = 0;
 
 function notify(child) {
     const openChild = () => router.navigateTo(`/children/${child.id}`);
@@ -27,9 +28,12 @@ function notify(child) {
     }
 }
 
-    async function check(){
+    async function check(currentRun){
         try {
             const children = await childrenService.getChildren();
+
+            // Stopped while waiting for the answer
+            if (currentRun !== run) return;
 
             for (const child of children) {
                 const previousStatus = lastStatus.get(child.id);
@@ -43,15 +47,28 @@ function notify(child) {
         } catch (error) {
             console.error("Error checking child statuses:", error);
         }finally {
-        setTimeout(check, CHECK_INTERVAL_MS);
+        if (currentRun === run) {
+            setTimeout(() => {
+                if (currentRun === run) check(currentRun);
+            }, CHECK_INTERVAL_MS);
+        }
     }
 }
 
 function start() {
     if (!started) {
         started = true;
-        check();
+        check(run);
     }
 }
 
-export default { start };
+// Also forgets the statuses and closes the alerts, so the next account does not see them
+function stop() {
+    run++;
+    started = false;
+    lastStatus.clear();
+    document.getElementById("toast-container")?.remove();
+    document.querySelectorAll(".sos-alert").forEach(alert => alert.remove());
+}
+
+export default { start, stop };

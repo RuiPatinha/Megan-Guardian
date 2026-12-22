@@ -1,4 +1,4 @@
-export default function header() {
+export default function header({ onLogout }) {
     const header = document.createElement("header");
 
     header.innerHTML = `
@@ -109,6 +109,7 @@ export default function header() {
             <a href="/profile">Profile</a>
             <a href="/settings">Settings</a>
             <a href="/about">About Us</a>
+            <button type="button" class="btn logout">Log out</button>
         </nav>
     `;
 
@@ -133,6 +134,11 @@ export default function header() {
     });
 
     brand.addEventListener("click", closeMenu);
+
+    header.querySelector(".logout").addEventListener("click", () => {
+        closeMenu();
+        onLogout();
+    });
 
     return header;
 }

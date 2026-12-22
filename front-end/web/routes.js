@@ -1,8 +1,14 @@
 export default {
-    /*login: {
-        path: "/",
-        controller: "loginController",  //to do after mvp
-    },*/
+    login: {
+        path: "/login",
+        controller: "loginController",
+        public: true,
+    },
+    register: {
+        path: "/register",
+        controller: "loginController",
+        public: true,
+    },
     dashboard: {
         path: "/",
         controller: "dashboardController",

@@ -1,10 +1,10 @@
-import { parent } from "../fakeData.js";
+import authService from "./authService.js";
 
 export function getProfile() {
-    return { ...parent };
+    return { ...authService.getCurrent() };
 }
 
-export function updateProfile(data) {
+export async function updateProfile(data) {
     const name = data.name.trim();
     const email = data.email.trim();
 
@@ -16,8 +16,11 @@ export function updateProfile(data) {
         throw new Error("Please enter a valid email address.");
     }
 
-    parent.name = name;
-    parent.email = email;
-
-    return getProfile();
+    try {
+        return await authService.updateProfile({ name, email });
+    } catch (error) {
+        throw new Error(error.status === 409
+            ? "This email already has an account."
+            : "Unable to save your profile. Please try again.");
+    }
 }

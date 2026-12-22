@@ -59,7 +59,9 @@ export default function render(profile, handlers) {
             </form>
 
             <p class="muted profile-note">
-                Changes are saved for this session only.
+                ${profile.demo
+                    ? "The demo account is shared, so its profile cannot be changed."
+                    : "You log in with this email address."}
             </p>
         </section>
     `;
@@ -92,7 +94,7 @@ export default function render(profile, handlers) {
     function setEditing(editing) {
         name.readOnly = !editing;
         email.readOnly = !editing;
-        edit.hidden = editing;
+        edit.hidden = editing || profile.demo;
         cancel.hidden = !editing;
         save.hidden = !editing;
     }
@@ -124,13 +126,15 @@ export default function render(profile, handlers) {
         edit.focus();
     });
 
-    form.addEventListener("submit", event => {
+    form.addEventListener("submit", async event => {
         event.preventDefault();
 
         if (name.readOnly) return;
 
+        save.disabled = true;
+
         try {
-            currentProfile = handlers.onSave({
+            currentProfile = await handlers.onSave({
                 name: name.value,
                 email: email.value
             });
@@ -141,6 +145,8 @@ export default function render(profile, handlers) {
             edit.focus();
         } catch (error) {
             showFeedback(error.message, true);
+        } finally {
+            save.disabled = false;
         }
     });
 

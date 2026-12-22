@@ -1,8 +1,25 @@
 import routes from "./routes.js";
+import authService from "./services/authService.js";
 
 let currentParams = {};
 
+// Without a login only the public pages open, and with a login they are not needed
+function redirectFor(path) {
+    const isPublic = Object.values(routes).some(route => route.public && route.path === path);
+
+    if (!authService.getCurrent()) return isPublic ? null : "/login";
+    return isPublic ? "/" : null;
+}
+
 function handlePopstate(event) {
+    const redirect = redirectFor(location.pathname);
+
+    if (redirect) {
+        routes.currentPath.path = "";
+        navigateTo(redirect, true);
+        return;
+    }
+
     const route = event.state ?? routes.dashboard;
 
     currentParams = route.params ?? {};
@@ -43,6 +60,8 @@ function setCurrentRoute(route) {
 }
 
 function navigateTo(path, firstLoad = false) {
+    path = redirectFor(path) ?? path;
+
     if (path === routes.currentPath.path) {
         return;
     }
