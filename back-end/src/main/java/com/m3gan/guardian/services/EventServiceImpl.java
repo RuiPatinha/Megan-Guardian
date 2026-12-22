@@ -20,8 +20,8 @@ public class EventServiceImpl implements EventService {
 
     @Override
     @Transactional(readOnly = true)
-    public List<Event> list() {
-        return eventRepository.findAllByOrderByTimeDescIdDesc();
+    public List<Event> list(Integer familyId) {
+        return eventRepository.findByFamily(familyId);
     }
 
     @Override

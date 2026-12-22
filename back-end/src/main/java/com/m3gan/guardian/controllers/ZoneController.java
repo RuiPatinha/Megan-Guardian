@@ -6,6 +6,7 @@ import com.m3gan.guardian.dtos.ZoneDto;
 import com.m3gan.guardian.exceptions.ChildNotFoundException;
 import com.m3gan.guardian.exceptions.ZoneNotFoundException;
 import com.m3gan.guardian.models.Zone;
+import com.m3gan.guardian.security.CurrentGuardian;
 import com.m3gan.guardian.services.ZoneService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpHeaders;
@@ -18,7 +19,7 @@ import org.springframework.web.util.UriComponentsBuilder;
 
 import java.util.List;
 
-// Full paths on every mapping, so GET /api/children/{id}/zones can live here
+// Full paths on every mapping, so GET /api/children/{childId}/zones can live here
 // without touching ChildController
 @RestController
 public class ZoneController {
@@ -26,20 +27,23 @@ public class ZoneController {
     private final ZoneService zoneService;
     private final ZoneToZoneDto zoneToZoneDto;
     private final ZoneDtoToZone zoneDtoToZone;
+    private final CurrentGuardian currentGuardian;
 
-    public ZoneController(ZoneService zoneService, ZoneToZoneDto zoneToZoneDto, ZoneDtoToZone zoneDtoToZone) {
+    public ZoneController(ZoneService zoneService, ZoneToZoneDto zoneToZoneDto, ZoneDtoToZone zoneDtoToZone,
+                          CurrentGuardian currentGuardian) {
         this.zoneService = zoneService;
         this.zoneToZoneDto = zoneToZoneDto;
         this.zoneDtoToZone = zoneDtoToZone;
+        this.currentGuardian = currentGuardian;
     }
 
     @GetMapping("/api/zones")
     public List<ZoneDto> list() {
-        return zoneToZoneDto.convert(zoneService.list());
+        return zoneToZoneDto.convert(zoneService.list(currentGuardian.familyId()));
     }
 
-    @GetMapping("/api/children/{id}/zones")
-    public ResponseEntity<List<ZoneDto>> listByChild(@PathVariable Integer id) {
+    @GetMapping("/api/children/{childId}/zones")
+    public ResponseEntity<List<ZoneDto>> listByChild(@PathVariable("childId") Integer id) {
         try {
             List<Zone> zones = zoneService.listByChild(id);
             return new ResponseEntity<>(zoneToZoneDto.convert(zones), HttpStatus.OK);
@@ -58,7 +62,9 @@ public class ZoneController {
             return new ResponseEntity<>(HttpStatus.BAD_REQUEST);
         }
 
-        Zone saved = zoneService.add(zoneDtoToZone.convert(zoneDto));
+        Zone zone = zoneDtoToZone.convert(zoneDto);
+        zone.setFamilyId(currentGuardian.familyId());
+        Zone saved = zoneService.add(zone);
 
         UriComponents uriComponents = uriComponentsBuilder.path("/api/zones/" + saved.getId()).build();
         HttpHeaders headers = new HttpHeaders();

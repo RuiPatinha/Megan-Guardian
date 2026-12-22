@@ -34,6 +34,9 @@ abstract class ServiceTestBase {
     // Mia starts at Home and has no sample routes
     static final int MIA = 2;
 
+    // Created by the database migration
+    static final int DEMO_FAMILY = 1;
+
     static final int HOME = 1;
     static final int SCHOOL = 2;
 
@@ -56,8 +59,9 @@ abstract class ServiceTestBase {
     @BeforeEach
     void recreateSampleData() {
         jdbc.execute("TRUNCATE children, zones RESTART IDENTITY CASCADE");
+        jdbc.execute("DELETE FROM families WHERE NOT demo");
         sampleData.run(null);
-        lastSampleEventId = eventService.list().stream().mapToInt(Event::getId).max().orElse(0);
+        lastSampleEventId = eventService.list(DEMO_FAMILY).stream().mapToInt(Event::getId).max().orElse(0);
     }
 
     void moveToHome() throws Exception {

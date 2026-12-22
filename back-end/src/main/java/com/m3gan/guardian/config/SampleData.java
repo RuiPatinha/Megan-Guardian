@@ -8,6 +8,7 @@ import com.m3gan.guardian.models.ScheduleEntry;
 import com.m3gan.guardian.models.Zone;
 import com.m3gan.guardian.repositories.ChildRepository;
 import com.m3gan.guardian.repositories.EventRepository;
+import com.m3gan.guardian.repositories.FamilyRepository;
 import com.m3gan.guardian.repositories.RouteRepository;
 import com.m3gan.guardian.repositories.ZoneRepository;
 import org.springframework.boot.ApplicationArguments;
@@ -19,17 +20,19 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 
-/** Creates the demo family when the database is empty. */
+/** Fills the demo family when it is empty. */
 @Component
 public class SampleData implements ApplicationRunner {
 
+    private final FamilyRepository familyRepository;
     private final ChildRepository childRepository;
     private final ZoneRepository zoneRepository;
     private final RouteRepository routeRepository;
     private final EventRepository eventRepository;
 
-    public SampleData(ChildRepository childRepository, ZoneRepository zoneRepository,
+    public SampleData(FamilyRepository familyRepository, ChildRepository childRepository, ZoneRepository zoneRepository,
                       RouteRepository routeRepository, EventRepository eventRepository) {
+        this.familyRepository = familyRepository;
         this.childRepository = childRepository;
         this.zoneRepository = zoneRepository;
         this.routeRepository = routeRepository;
@@ -39,18 +42,20 @@ public class SampleData implements ApplicationRunner {
     @Override
     @Transactional
     public void run(ApplicationArguments args) {
-        if (childRepository.count() > 0 || zoneRepository.count() > 0) {
+        Integer family = familyRepository.findByDemoTrue().orElseThrow().getId();
+
+        if (childRepository.existsByFamilyId(family) || zoneRepository.existsByFamilyId(family)) {
             return;
         }
 
-        Integer leo = addChild("Leo", 10, 38.7223, -9.1393);
-        Integer mia = addChild("Mia", 8, 38.7139, -9.1334);
+        Integer leo = addChild(family, "Leo", 10, 38.7223, -9.1393);
+        Integer mia = addChild(family, "Mia", 8, 38.7139, -9.1334);
 
-        Integer home = addZone("Home", 38.7139, -9.1334, 100, leo, mia);
-        Integer school = addZone("School", 38.7223, -9.1393, 150, leo, mia);
-        addZone("Grandma's house", 38.708, -9.145, 80, leo, mia);
-        addZone("Soccer field", 38.715, -9.13, 50, leo);
-        addZone("Maya's house", 38.72, -9.14, 50, mia);
+        Integer home = addZone(family, "Home", 38.7139, -9.1334, 100, leo, mia);
+        Integer school = addZone(family, "School", 38.7223, -9.1393, 150, leo, mia);
+        addZone(family, "Grandma's house", 38.708, -9.145, 80, leo, mia);
+        addZone(family, "Soccer field", 38.715, -9.13, 50, leo);
+        addZone(family, "Maya's house", 38.72, -9.14, 50, mia);
 
         addRoute(leo, home, school, "08:00", 5, 5);
         // short limit, so a late trip can be shown in a demo
@@ -62,8 +67,9 @@ public class SampleData implements ApplicationRunner {
         addEvent(mia, EventType.ALERT, null, 5, true);
     }
 
-    private Integer addChild(String name, int age, double lat, double lng) {
+    private Integer addChild(Integer familyId, String name, int age, double lat, double lng) {
         Child child = new Child();
+        child.setFamilyId(familyId);
         child.setName(name);
         child.setAge(age);
         child.setLat(lat);
@@ -72,8 +78,9 @@ public class SampleData implements ApplicationRunner {
         return childRepository.save(child).getId();
     }
 
-    private Integer addZone(String name, double lat, double lng, double radius, Integer... childIds) {
+    private Integer addZone(Integer familyId, String name, double lat, double lng, double radius, Integer... childIds) {
         Zone zone = new Zone();
+        zone.setFamilyId(familyId);
         zone.setName(name);
         zone.setLat(lat);
         zone.setLng(lng);

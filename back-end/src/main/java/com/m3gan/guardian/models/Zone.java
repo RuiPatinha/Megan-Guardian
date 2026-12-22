@@ -13,6 +13,8 @@ public class Zone {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Integer id;
+
+    private Integer familyId;
     private String name;
     private double lat;
     private double lng;
@@ -22,6 +24,14 @@ public class Zone {
     @CollectionTable(name = "zone_children", joinColumns = @JoinColumn(name = "zone_id"))
     @Column(name = "child_id")
     private Set<Integer> childIds = new LinkedHashSet<>();
+
+    public Integer getFamilyId() {
+        return familyId;
+    }
+
+    public void setFamilyId(Integer familyId) {
+        this.familyId = familyId;
+    }
 
     public Integer getId() {
         return id;

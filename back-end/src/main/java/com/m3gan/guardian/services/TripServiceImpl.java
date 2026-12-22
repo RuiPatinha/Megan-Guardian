@@ -6,7 +6,9 @@ import com.m3gan.guardian.models.Route;
 import com.m3gan.guardian.models.Trip;
 import com.m3gan.guardian.models.Zone;
 import com.m3gan.guardian.repositories.ChildRepository;
+import com.m3gan.guardian.repositories.RouteRepository;
 import com.m3gan.guardian.repositories.TripRepository;
+import com.m3gan.guardian.repositories.ZoneRepository;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -28,17 +30,17 @@ public class TripServiceImpl implements TripService {
     private static final long MAX_MINUTES_FROM_SCHEDULE = 60;
 
     private final ChildService childService;
-    private final RouteService routeService;
-    private final ZoneService zoneService;
+    private final RouteRepository routeRepository;
+    private final ZoneRepository zoneRepository;
 
     private final TripRepository tripRepository;
     private final ChildRepository childRepository;
 
-    public TripServiceImpl(ChildService childService, RouteService routeService, ZoneService zoneService,
+    public TripServiceImpl(ChildService childService, RouteRepository routeRepository, ZoneRepository zoneRepository,
                            TripRepository tripRepository, ChildRepository childRepository) {
         this.childService = childService;
-        this.routeService = routeService;
-        this.zoneService = zoneService;
+        this.routeRepository = routeRepository;
+        this.zoneRepository = zoneRepository;
         this.tripRepository = tripRepository;
         this.childRepository = childRepository;
     }
@@ -117,8 +119,7 @@ public class TripServiceImpl implements TripService {
     private void applyRoute(Trip trip) {
         LocalDateTime now = LocalDateTime.now();
 
-        routeService.list().stream()
-                .filter(route -> route.getChildId().equals(trip.getChildId()))
+        routeRepository.findByChildIdOrderById(trip.getChildId()).stream()
                 .filter(route -> trip.getFromZone().equals(zoneName(route.getFromZoneId())))
                 .filter(route -> minutesFromSchedule(route, now) <= MAX_MINUTES_FROM_SCHEDULE)
                 .min(Comparator.comparingLong(route -> minutesFromSchedule(route, now)))
@@ -150,11 +151,7 @@ public class TripServiceImpl implements TripService {
     }
 
     private String zoneName(Integer zoneId) {
-        return zoneService.list().stream()
-                .filter(zone -> zone.getId().equals(zoneId))
-                .map(Zone::getName)
-                .findFirst()
-                .orElse(null);
+        return zoneRepository.findById(zoneId).map(Zone::getName).orElse(null);
     }
 
     private long secondsSince(Trip trip, Instant end) {

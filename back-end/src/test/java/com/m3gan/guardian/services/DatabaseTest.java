@@ -84,7 +84,7 @@ class DatabaseTest extends ServiceTestBase {
             assertEquals(0, count(table + " WHERE child_id = 2"), table);
         }
         // Everything from Leo stays
-        assertEquals(1, childService.list().size());
+        assertEquals(1, childService.list(DEMO_FAMILY).size());
         assertEquals(2, count("routes"));
         assertEquals(4, count("zone_children"));
     }
@@ -95,7 +95,7 @@ class DatabaseTest extends ServiceTestBase {
 
         assertEquals(0, count("routes"));
         assertEquals(0, count("route_schedule_days"));
-        assertEquals(2, childService.list().size());
+        assertEquals(2, childService.list(DEMO_FAMILY).size());
     }
 
     @Test
@@ -104,8 +104,8 @@ class DatabaseTest extends ServiceTestBase {
 
         sampleData.run(null);
 
-        assertEquals(List.of("Leo"), childService.list().stream().map(Child::getName).toList());
-        assertEquals(5, zoneService.list().size());
+        assertEquals(List.of("Leo"), childService.list(DEMO_FAMILY).stream().map(Child::getName).toList());
+        assertEquals(5, zoneService.list(DEMO_FAMILY).size());
     }
 
     // The movement starts first and is still open when the SOS arrives

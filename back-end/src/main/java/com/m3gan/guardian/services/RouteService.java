@@ -10,7 +10,7 @@ import java.util.List;
 
 public interface RouteService {
 
-    List<Route> list();
+    List<Route> list(Integer familyId);
 
     List<Route> listByChild(Integer childId) throws ChildNotFoundException;
 

@@ -7,8 +7,8 @@ import java.util.List;
 
 public interface EventService {
 
-    /** All events, newest first. */
-    List<Event> list();
+    /** All events of a family, newest first. */
+    List<Event> list(Integer familyId);
 
     /** Events of one child, newest first. */
     List<Event> listByChild(Integer childId);

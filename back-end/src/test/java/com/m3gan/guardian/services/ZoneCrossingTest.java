@@ -67,6 +67,7 @@ class ZoneCrossingTest extends ServiceTestBase {
     @Test
     void firstPositionCreatesNoEvents() throws Exception {
         Child child = new Child();
+        child.setFamilyId(DEMO_FAMILY);
         child.setName("Ana");
         child.setAge(9);
         Integer id = childService.add(child).getId();

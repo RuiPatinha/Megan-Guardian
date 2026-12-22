@@ -1,17 +1,21 @@
 package com.m3gan.guardian.config;
 
+import com.m3gan.guardian.security.FamilyAccessInterceptor;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.web.servlet.config.annotation.CorsRegistry;
+import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
 @Configuration
 public class WebConfig implements WebMvcConfigurer {
 
-    // Allows the frontend (Live Server) to call the API from the browser
+    private final FamilyAccessInterceptor familyAccessInterceptor;
+
+    public WebConfig(FamilyAccessInterceptor familyAccessInterceptor) {
+        this.familyAccessInterceptor = familyAccessInterceptor;
+    }
+
     @Override
-    public void addCorsMappings(CorsRegistry registry) {
-        registry.addMapping("/api/**")
-                .allowedOrigins("http://localhost:5500", "http://127.0.0.1:5500")
-                .allowedMethods("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS");
+    public void addInterceptors(InterceptorRegistry registry) {
+        registry.addInterceptor(familyAccessInterceptor).addPathPatterns("/api/**");
     }
 }

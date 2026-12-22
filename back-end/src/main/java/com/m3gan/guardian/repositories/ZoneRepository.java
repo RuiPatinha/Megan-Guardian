@@ -8,7 +8,11 @@ import java.util.List;
 
 public interface ZoneRepository extends JpaRepository<Zone, Integer> {
 
-    List<Zone> findAllByOrderById();
+    List<Zone> findByFamilyIdOrderById(Integer familyId);
+
+    boolean existsByIdAndFamilyId(Integer id, Integer familyId);
+
+    boolean existsByFamilyId(Integer familyId);
 
     @Query("select z from Zone z where :childId member of z.childIds order by z.id")
     List<Zone> findByChild(Integer childId);

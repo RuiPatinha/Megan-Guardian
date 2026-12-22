@@ -41,6 +41,11 @@ public class SimulationServiceImpl implements SimulationService {
         Child child = childService.get(childId);
         Zone zone = zoneService.get(zoneId);
 
+        // A zone from another family gives the same answer as one that does not exist
+        if (!zone.getFamilyId().equals(child.getFamilyId())) {
+            throw new ZoneNotFoundException();
+        }
+
         if (child.getLat() == null || child.getLng() == null) {
             throw new InvalidSimulationException("The child has no position yet");
         }

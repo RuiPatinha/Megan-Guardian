@@ -7,7 +7,7 @@ import java.util.List;
 
 public interface ChildService {
 
-    List<Child> list();
+    List<Child> list(Integer familyId);
 
     Child get(Integer id) throws ChildNotFoundException;
 

@@ -24,9 +24,9 @@ public class ChildServiceImpl implements ChildService {
 
     @Override
     @Transactional(readOnly = true)
-    public List<Child> list() {
-        List<Child> children = childRepository.findAllByOrderById();
-        List<Zone> zones = zoneRepository.findAllByOrderById();
+    public List<Child> list(Integer familyId) {
+        List<Child> children = childRepository.findByFamilyIdOrderById(familyId);
+        List<Zone> zones = zoneRepository.findByFamilyIdOrderById(familyId);
         children.forEach(child -> refreshLocation(child, zones));
         return children;
     }

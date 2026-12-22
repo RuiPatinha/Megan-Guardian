@@ -6,6 +6,8 @@ import com.m3gan.guardian.dtos.EventReadDto;
 import com.m3gan.guardian.exceptions.ChildNotFoundException;
 import com.m3gan.guardian.exceptions.EventNotFoundException;
 import com.m3gan.guardian.models.Event;
+import com.m3gan.guardian.security.CurrentGuardian;
+import com.m3gan.guardian.security.FamilyAccess;
 import com.m3gan.guardian.services.ChildService;
 import com.m3gan.guardian.services.EventService;
 import com.m3gan.guardian.services.SosService;
@@ -25,26 +27,32 @@ public class EventController {
     private final ChildService childService;
     private final SosService sosService;
     private final EventToEventDto eventToEventDto;
+    private final CurrentGuardian currentGuardian;
+    private final FamilyAccess familyAccess;
 
     public EventController(EventService eventService, ChildService childService, SosService sosService,
-                           EventToEventDto eventToEventDto) {
+                           EventToEventDto eventToEventDto, CurrentGuardian currentGuardian,
+                           FamilyAccess familyAccess) {
         this.eventService = eventService;
         this.childService = childService;
         this.sosService = sosService;
         this.eventToEventDto = eventToEventDto;
+        this.currentGuardian = currentGuardian;
+        this.familyAccess = familyAccess;
     }
 
     @GetMapping("/events")
     public List<EventDto> list(@RequestParam(required = false) Integer childId) {
-        List<Event> events = (childId == null)
-                ? eventService.list()
-                : eventService.listByChild(childId);
-
-        return eventToEventDto.convert(events);
+        if (childId == null) {
+            return eventToEventDto.convert(eventService.list(currentGuardian.familyId()));
+        }
+        return familyAccess.ownsChild(childId)
+                ? eventToEventDto.convert(eventService.listByChild(childId))
+                : List.of();
     }
 
-    @GetMapping("/children/{id}/events")
-    public ResponseEntity<List<EventDto>> listByChild(@PathVariable Integer id) {
+    @GetMapping("/children/{childId}/events")
+    public ResponseEntity<List<EventDto>> listByChild(@PathVariable("childId") Integer id) {
         try {
             childService.get(id);
             return new ResponseEntity<>(eventToEventDto.convert(eventService.listByChild(id)), HttpStatus.OK);
@@ -54,8 +62,8 @@ public class EventController {
         }
     }
 
-    @PatchMapping("/events/{id}")
-    public ResponseEntity<EventDto> markRead(@PathVariable Integer id,
+    @PatchMapping("/events/{eventId}")
+    public ResponseEntity<EventDto> markRead(@PathVariable("eventId") Integer id,
                                              @Valid @RequestBody EventReadDto eventReadDto,
                                              BindingResult bindingResult) {
 
@@ -72,8 +80,8 @@ public class EventController {
         }
     }
 
-    @PostMapping("/children/{id}/sos")
-    public ResponseEntity<EventDto> sos(@PathVariable Integer id) {
+    @PostMapping("/children/{childId}/sos")
+    public ResponseEntity<EventDto> sos(@PathVariable("childId") Integer id) {
         try {
             Event saved = sosService.report(id);
             return new ResponseEntity<>(eventToEventDto.convert(saved), HttpStatus.CREATED);
@@ -83,8 +91,8 @@ public class EventController {
         }
     }
 
-    @DeleteMapping("/children/{id}/sos")
-    public ResponseEntity<Void> resolveSos(@PathVariable Integer id) {
+    @DeleteMapping("/children/{childId}/sos")
+    public ResponseEntity<Void> resolveSos(@PathVariable("childId") Integer id) {
         try {
             sosService.resolve(id);
             return new ResponseEntity<>(HttpStatus.NO_CONTENT);

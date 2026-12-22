@@ -8,7 +8,7 @@ import java.util.List;
 
 public interface ZoneService {
 
-    List<Zone> list();
+    List<Zone> list(Integer familyId);
 
     List<Zone> listByChild(Integer childId) throws ChildNotFoundException;
 

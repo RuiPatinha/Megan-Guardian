@@ -23,8 +23,8 @@ public class ZoneServiceImpl implements ZoneService {
 
     @Override
     @Transactional(readOnly = true)
-    public List<Zone> list() {
-        return zoneRepository.findAllByOrderById();
+    public List<Zone> list(Integer familyId) {
+        return zoneRepository.findByFamilyIdOrderById(familyId);
     }
 
     @Override

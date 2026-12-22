@@ -13,7 +13,7 @@ import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
-@RequestMapping("/api/children/{id}/locations")
+@RequestMapping("/api/children/{childId}/locations")
 public class LocationController {
 
     private final LocationService locationService;
@@ -25,7 +25,7 @@ public class LocationController {
     }
 
     @PostMapping
-    public ResponseEntity<ChildDto> add(@PathVariable Integer id,
+    public ResponseEntity<ChildDto> add(@PathVariable("childId") Integer id,
                                         @Valid @RequestBody PositionDto position,
                                         BindingResult bindingResult) {
 

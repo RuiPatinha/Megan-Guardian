@@ -11,7 +11,11 @@ import java.util.Optional;
 
 public interface ChildRepository extends JpaRepository<Child, Integer> {
 
-    List<Child> findAllByOrderById();
+    List<Child> findByFamilyIdOrderById(Integer familyId);
+
+    boolean existsByIdAndFamilyId(Integer id, Integer familyId);
+
+    boolean existsByFamilyId(Integer familyId);
 
     /**
      * Reads the child and makes other changes to the same child wait until this transaction ends.

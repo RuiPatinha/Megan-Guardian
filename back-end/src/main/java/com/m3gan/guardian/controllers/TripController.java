@@ -15,7 +15,7 @@ import org.springframework.web.bind.annotation.RestController;
 import java.util.List;
 
 @RestController
-@RequestMapping("/api/children/{id}/trips")
+@RequestMapping("/api/children/{childId}/trips")
 public class TripController {
 
     private final TripService tripService;
@@ -27,7 +27,7 @@ public class TripController {
     }
 
     @GetMapping("/active")
-    public ResponseEntity<ActiveTripDto> active(@PathVariable Integer id) {
+    public ResponseEntity<ActiveTripDto> active(@PathVariable("childId") Integer id) {
         try {
             return tripService.getActive(id)
                     .map(trip -> new ResponseEntity<>(tripToTripDto.toActive(trip), HttpStatus.OK))
@@ -39,7 +39,7 @@ public class TripController {
     }
 
     @GetMapping
-    public ResponseEntity<List<FinishedTripDto>> list(@PathVariable Integer id) {
+    public ResponseEntity<List<FinishedTripDto>> list(@PathVariable("childId") Integer id) {
         try {
             List<FinishedTripDto> trips = tripService.list(id).stream()
                     .map(tripToTripDto::toFinished)

@@ -10,7 +10,7 @@ import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
-@RequestMapping("/api/children/{id}/simulation")
+@RequestMapping("/api/children/{childId}/simulation")
 public class SimulationController {
 
     private final SimulationService simulationService;
@@ -20,7 +20,7 @@ public class SimulationController {
     }
 
     @PostMapping
-    public ResponseEntity<Void> start(@PathVariable Integer id,
+    public ResponseEntity<Void> start(@PathVariable("childId") Integer id,
                                       @Valid @RequestBody SimulationDto simulationDto,
                                       BindingResult bindingResult) {
 
@@ -44,7 +44,7 @@ public class SimulationController {
     }
 
     @DeleteMapping
-    public ResponseEntity<Void> stop(@PathVariable Integer id) {
+    public ResponseEntity<Void> stop(@PathVariable("childId") Integer id) {
         try {
             simulationService.stop(id);
             return new ResponseEntity<>(HttpStatus.NO_CONTENT);

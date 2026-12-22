@@ -13,6 +13,8 @@ public class Child {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Integer id;
+
+    private Integer familyId;
     private String name;
     private Integer age;
     private String avatarId;
@@ -41,6 +43,14 @@ public class Child {
 
     public void setLocation(String location) {
         this.location = location;
+    }
+
+    public Integer getFamilyId() {
+        return familyId;
+    }
+
+    public void setFamilyId(Integer familyId) {
+        this.familyId = familyId;
     }
 
     public Integer getId() {

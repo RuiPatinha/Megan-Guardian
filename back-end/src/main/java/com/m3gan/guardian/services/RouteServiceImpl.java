@@ -26,8 +26,8 @@ public class RouteServiceImpl implements RouteService {
 
     @Override
     @Transactional(readOnly = true)
-    public List<Route> list() {
-        return routeRepository.findAllByOrderById();
+    public List<Route> list(Integer familyId) {
+        return routeRepository.findByFamily(familyId);
     }
 
     @Override
@@ -70,9 +70,13 @@ public class RouteServiceImpl implements RouteService {
     }
 
     private void validate(Route route) throws ChildNotFoundException, ZoneNotFoundException, InvalidRouteException {
-        childService.get(route.getChildId());
-        zoneService.get(route.getFromZoneId());
-        zoneService.get(route.getToZoneId());
+        Integer familyId = childService.get(route.getChildId()).getFamilyId();
+
+        // A zone from another family gives the same answer as one that does not exist
+        if (!zoneService.get(route.getFromZoneId()).getFamilyId().equals(familyId)
+                || !zoneService.get(route.getToZoneId()).getFamilyId().equals(familyId)) {
+            throw new ZoneNotFoundException();
+        }
 
         if (route.getFromZoneId().equals(route.getToZoneId())) {
             throw new InvalidRouteException("Departure and destination must be different");

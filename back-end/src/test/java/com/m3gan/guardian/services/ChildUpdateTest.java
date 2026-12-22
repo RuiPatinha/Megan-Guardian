@@ -21,7 +21,7 @@ class ChildUpdateTest extends ServiceTestBase {
     @BeforeEach
     void setUp() {
         mockMvc = MockMvcBuilders.standaloneSetup(
-                new ChildController(childService, new ChildToChildDto(), new ChildDtoToChild())).build();
+                new ChildController(childService, new ChildToChildDto(), new ChildDtoToChild(), null)).build();
     }
 
     @Test
