@@ -72,6 +72,25 @@ test("a child of another family is not found", async ({ page }) => {
     await expect(page.getByText("Child not found.")).toBeVisible();
 });
 
+test("the browser blocks nothing that the site needs", async ({ page }) => {
+    const blocked = [];
+    page.on("console", message => {
+        if (/Content Security Policy|integrity/.test(message.text())) blocked.push(message.text());
+    });
+
+    await page.goto("/login");
+    await page.getByRole("button", { name: "Try the demo" }).click();
+    await expect(page.locator(".leaflet-container")).toBeVisible();
+    for (const name of ["Children", "Safe Zones", "Calendar", "Profile", "Settings", "About Us"]) {
+        await page.getByRole("link", { name, exact: true }).click();
+        await expect(page.getByRole("heading", { name, level: 1 })).toBeVisible();
+    }
+    await page.goto("/children/2");
+    await expect(page.locator(".leaflet-container")).toBeVisible();
+
+    expect(blocked).toEqual([]);
+});
+
 test("a second SOS gives a new alert", async ({ page }) => {
     await page.goto("/login");
     await page.getByRole("button", { name: "Try the demo" }).click();

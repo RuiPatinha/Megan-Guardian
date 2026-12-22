@@ -129,6 +129,22 @@ npm test
 All the tests use a temporary database, so your data is not touched.
 GitHub also runs them on every push to `main` and on every pull request.
 
+## Put It Online
+
+The `Dockerfile` builds one image with the API and the site. It needs a
+PostgreSQL database and these variables:
+
+| Variable | Value |
+|---|---|
+| `DB_URL` | `jdbc:postgresql://host/database?sslmode=require` |
+| `DB_USER` | The database user |
+| `DB_PASSWORD` | The database password |
+| `PORT` | The port, usually set by the host (`8080` by default) |
+
+The host must receive HTTPS, because the login cookie is only sent over a
+secure connection. The demo family goes back to the sample data every day
+at 4:00 (Lisbon time) and every time the application starts.
+
 ## Current Limitations
 
 Location data is simulated. A simulated walk stops if the backend restarts,

@@ -11,7 +11,7 @@ export default function render(registering, handlers) {
             <div>
                 <h1>${registering ? "Create your account" : "Welcome back"}</h1>
                 <p class="muted">${registering
-                    ? "Add your children and safe zones in the next step."
+                    ? "Student project with simulated locations. Please use invented data, not the details of real children."
                     : "Log in to see where your family is."}</p>
             </div>
 

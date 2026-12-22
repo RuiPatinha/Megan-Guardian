@@ -1,0 +1,8 @@
+*
+!back-end/.mvn
+!back-end/mvnw
+!back-end/pom.xml
+!back-end/src
+!front-end/web
+back-end/src/test
+**/.vscode

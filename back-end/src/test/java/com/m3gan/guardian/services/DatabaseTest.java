@@ -23,6 +23,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class DatabaseTest extends ServiceTestBase {
 
     @Autowired PlatformTransactionManager transactionManager;
+    @Autowired GuardianService guardianService;
 
     @Test
     void changesToAChildAreStored() throws Exception {
@@ -106,6 +107,25 @@ class DatabaseTest extends ServiceTestBase {
 
         assertEquals(List.of("Leo"), childService.list(DEMO_FAMILY).stream().map(Child::getName).toList());
         assertEquals(5, zoneService.list(DEMO_FAMILY).size());
+    }
+
+    @Test
+    void resettingTheDemoKeepsTheOtherFamilies() throws Exception {
+        Integer family = guardianService.register("Ana", "ana@example.com", "test-password").getFamily().getId();
+        Child zoe = new Child();
+        zoe.setFamilyId(family);
+        zoe.setName("Zoe");
+        zoe.setAge(7);
+        childService.add(zoe);
+        childService.delete(MIA);
+        zoneService.delete(HOME);
+
+        sampleData.reset();
+
+        assertEquals(List.of("Leo", "Mia"), childService.list(DEMO_FAMILY).stream().map(Child::getName).toList());
+        assertEquals(5, zoneService.list(DEMO_FAMILY).size());
+        assertEquals(4, count("events"));
+        assertEquals(List.of("Zoe"), childService.list(family).stream().map(Child::getName).toList());
     }
 
     // The movement starts first and is still open when the SOS arrives

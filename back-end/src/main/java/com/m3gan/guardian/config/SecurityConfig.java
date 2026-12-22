@@ -25,6 +25,18 @@ import java.util.List;
 @Configuration
 public class SecurityConfig {
 
+    // The browser only loads scripts, styles and images from these places
+    private static final String CONTENT_POLICY = String.join("; ",
+            "default-src 'self'",
+            "script-src 'self' https://unpkg.com/leaflet@1.9.4/",
+            "style-src 'self' 'unsafe-inline' https://unpkg.com/leaflet@1.9.4/ https://fonts.googleapis.com",
+            "font-src https://fonts.gstatic.com",
+            "img-src 'self' data: https://tile.openstreetmap.org https://unpkg.com/leaflet@1.9.4/",
+            "object-src 'none'",
+            "base-uri 'none'",
+            "form-action 'self'",
+            "frame-ancestors 'none'");
+
     @Bean
     SecurityFilterChain securityFilterChain(HttpSecurity http, SecurityContextRepository contexts) throws Exception {
         return http
@@ -42,6 +54,8 @@ public class SecurityConfig {
                 .logout(logout -> logout
                         .logoutUrl("/api/auth/logout")
                         .logoutSuccessHandler(new HttpStatusReturningLogoutSuccessHandler(HttpStatus.NO_CONTENT)))
+                .headers(headers -> headers
+                        .contentSecurityPolicy(policy -> policy.policyDirectives(CONTENT_POLICY)))
                 // The frontend sends back the XSRF-TOKEN cookie in a header, which other sites cannot do
                 .csrf(CsrfConfigurer::spa)
                 .cors(Customizer.withDefaults())

@@ -11,8 +11,10 @@ import com.m3gan.guardian.repositories.EventRepository;
 import com.m3gan.guardian.repositories.FamilyRepository;
 import com.m3gan.guardian.repositories.RouteRepository;
 import com.m3gan.guardian.repositories.ZoneRepository;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -20,7 +22,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 
-/** Fills the demo family when it is empty. */
+/** Fills the demo family when it is empty, and resets it when the application is online. */
 @Component
 public class SampleData implements ApplicationRunner {
 
@@ -29,24 +31,46 @@ public class SampleData implements ApplicationRunner {
     private final ZoneRepository zoneRepository;
     private final RouteRepository routeRepository;
     private final EventRepository eventRepository;
+    private final boolean resetOnStart;
 
     public SampleData(FamilyRepository familyRepository, ChildRepository childRepository, ZoneRepository zoneRepository,
-                      RouteRepository routeRepository, EventRepository eventRepository) {
+                      RouteRepository routeRepository, EventRepository eventRepository,
+                      @Value("${guardian.demo.reset-on-start}") boolean resetOnStart) {
         this.familyRepository = familyRepository;
         this.childRepository = childRepository;
         this.zoneRepository = zoneRepository;
         this.routeRepository = routeRepository;
         this.eventRepository = eventRepository;
+        this.resetOnStart = resetOnStart;
     }
 
     @Override
     @Transactional
     public void run(ApplicationArguments args) {
-        Integer family = familyRepository.findByDemoTrue().orElseThrow().getId();
+        Integer family = demoFamily();
 
-        if (childRepository.existsByFamilyId(family) || zoneRepository.existsByFamilyId(family)) {
-            return;
+        if (resetOnStart) {
+            reset();
+        } else if (!childRepository.existsByFamilyId(family) && !zoneRepository.existsByFamilyId(family)) {
+            fill(family);
         }
+    }
+
+    /** Deletes what the visitors changed in the demo family. Other families are not touched. */
+    @Scheduled(cron = "${guardian.demo.reset-cron}")
+    @Transactional
+    public void reset() {
+        Integer family = demoFamily();
+        childRepository.deleteByFamily(family);
+        zoneRepository.deleteByFamily(family);
+        fill(family);
+    }
+
+    private Integer demoFamily() {
+        return familyRepository.findByDemoTrue().orElseThrow().getId();
+    }
+
+    private void fill(Integer family) {
 
         Integer leo = addChild(family, "Leo", 10, 38.7223, -9.1393);
         Integer mia = addChild(family, "Mia", 8, 38.7139, -9.1334);
