@@ -51,6 +51,9 @@ export async function init() {
                 const journeys = await getJourneys(childId);
                 return { updatedChild, updatedEvents, journeys };
             },
+            onLoadOlder: before =>
+                childrenService.getChildEvents(childId, before),
+
             onSimulateSOS: async () => {
                 const event = await eventsService.simulateSOS(childId);
                 const updatedChild = await childrenService.getChild(childId);

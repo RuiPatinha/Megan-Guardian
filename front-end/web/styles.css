@@ -1238,11 +1238,9 @@ a.brand:focus-visible,
     }
 }
 
-@media (max-width: 760px) {
-    .child-location-page .location-timeline >
-    .location-event:nth-of-type(n+6) {
-        display: none;
-    }
+.location-more {
+    width: 100%;
+    margin-top: 8px;
 }
 
 .location-name {

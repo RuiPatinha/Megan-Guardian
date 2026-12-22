@@ -1,5 +1,10 @@
 import { apiRequest } from "./apiClient.js";
 
+// Unread SOS and late arrivals of the family, even the old ones
+async function getAttention() {
+    return apiRequest("/events/attention");
+}
+
 async function markAsRead(id) {
     return apiRequest(`/events/${id}`, {
         method: "PATCH",
@@ -20,6 +25,7 @@ async function resolveSOS(childId) {
 }
 
 export default {
+    getAttention,
     markAsRead,
     simulateSOS,
     resolveSOS

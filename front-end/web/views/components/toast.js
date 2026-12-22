@@ -43,9 +43,13 @@ export function showToast({ title, message, onClick }) {
 
 // ---------- SOS: big modal in front of everything ----------
 
-export function showAlert({ title, message, onView }) {
+export function showAlert({ childId, title, message, onView }) {
+    // A new SOS replaces the alert of the same child, instead of piling up
+    document.querySelector(`.sos-alert[data-child-id="${childId}"]`)?.remove();
+
     const dialog = document.createElement("dialog");
     dialog.className = "sos-alert status-alert";
+    dialog.dataset.childId = childId;
     dialog.setAttribute("role", "alertdialog");
 
     const icon = document.createElement("div");

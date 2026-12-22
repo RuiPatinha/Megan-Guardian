@@ -4,16 +4,18 @@ import { showToast, showAlert } from "../views/components/toast.js";
 
 const CHECK_INTERVAL_MS = 2000; // 2 seconds
 
-const lastStatus = new Map();
+// The last version of each child, to notice what changed
+const lastSeen = new Map();
 let started = false;
 let run = 0;
 
-function notify(child) {
+function notify(child, previous) {
     const openChild = () => router.navigateTo(`/children/${child.id}`);
 
     if (child.status === "ALERT") {
         showAlert({
-            title: `${child.name} sent an SOS!`,
+            childId: child.id,
+            title: `${child.name} sent ${previous.status === "ALERT" ? "another" : "an"} SOS!`,
             message: `Last known location: ${child.location ?? "unknown"}`,
             onView: openChild
         });
@@ -36,13 +38,15 @@ function notify(child) {
             if (currentRun !== run) return;
 
             for (const child of children) {
-                const previousStatus = lastStatus.get(child.id);
+                const previous = lastSeen.get(child.id);
+                const newSos = child.status === "ALERT" &&
+                    child.lastSosAt !== previous?.lastSosAt;
 
-                if (previousStatus !== undefined && previousStatus !== child.status) {
-                    notify(child);
+                if (previous && (previous.status !== child.status || newSos)) {
+                    notify(child, previous);
                 }
 
-                lastStatus.set(child.id, child.status);
+                lastSeen.set(child.id, child);
             }
         } catch (error) {
             console.error("Error checking child statuses:", error);
@@ -62,11 +66,11 @@ function start() {
     }
 }
 
-// Also forgets the statuses and closes the alerts, so the next account does not see them
+// Also forgets the children and closes the alerts, so the next account does not see them
 function stop() {
     run++;
     started = false;
-    lastStatus.clear();
+    lastSeen.clear();
     document.getElementById("toast-container")?.remove();
     document.querySelectorAll(".sos-alert").forEach(alert => alert.remove());
 }

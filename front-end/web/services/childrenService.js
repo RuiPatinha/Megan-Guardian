@@ -36,8 +36,9 @@ async function removeChild(id) {
     })
 }
 
-async function getChildEvents(id) {
-    return apiRequest(`/children/${id}/events`)
+// The newest events, or the ones older than the event "before"
+async function getChildEvents(id, before) {
+    return apiRequest(`/children/${id}/events${before ? `?before=${before}` : ""}`)
 }
 
 async function getChildZones(id) {

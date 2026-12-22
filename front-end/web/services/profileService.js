@@ -16,11 +16,5 @@ export async function updateProfile(data) {
         throw new Error("Please enter a valid email address.");
     }
 
-    try {
-        return await authService.updateProfile({ name, email });
-    } catch (error) {
-        throw new Error(error.status === 409
-            ? "This email already has an account."
-            : "Unable to save your profile. Please try again.");
-    }
+    return authService.updateProfile({ name, email });
 }

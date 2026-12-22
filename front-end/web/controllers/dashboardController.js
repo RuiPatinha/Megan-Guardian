@@ -4,6 +4,25 @@ import zonesService from "../services/zonesServices.js";
 import eventsService from "../services/eventsService.js";
 import router from "../router.js";
 
+// The newest events of each child, plus the old ones that still need attention.
+// The events are null when they could not be loaded.
+async function getActivity(children) {
+    const [attention, ...recent] = await Promise.allSettled([
+        eventsService.getAttention(),
+        ...children.map(child => childrenService.getChildEvents(child.id))
+    ]);
+
+    return children.map((child, index) => ({
+        child,
+        events: attention.status === "fulfilled" && recent[index].status === "fulfilled"
+            ? [
+                ...recent[index].value,
+                ...attention.value.filter(event => event.childId === child.id)
+            ]
+            : null
+    }));
+}
+
 export async function init() {
     try {
         const children = await childrenService.getChildren();
@@ -13,23 +32,13 @@ export async function init() {
             ?? children[0];
 
         // Load activity for every child, not only the priority child.
-        const results = await Promise.allSettled([
-            ...children.map(child =>
-                Promise.resolve().then(() =>
-                    childrenService.getChildEvents(child.id)
-                )
-            ),
-            Promise.resolve().then(() => zonesService.getZones())
+        const [familyActivity, zones] = await Promise.all([
+            getActivity(children),
+            zonesService.getZones().catch(error => {
+                console.error(error);
+                return [];
+            })
         ]);
-
-        const zonesResult = results.pop();
-
-        const familyActivity = children.map((child, index) => ({
-            child,
-            events: results[index].status === "fulfilled"
-                ? results[index].value
-                : null
-        }));
 
         const priorityActivity = familyActivity.find(
             item => item.child.id === priority?.id
@@ -42,24 +51,13 @@ export async function init() {
             onTrips: () => router.navigateTo("/calendar"),
             onMarkAsRead: id => eventsService.markAsRead(id),
             onRefreshChild: id => childrenService.getChild(id),
-            onRefresh: async () => {
-                const children = await childrenService.getChildren();
-                const results = await Promise.allSettled(children.map(
-                    child => childrenService.getChildEvents(child.id)
-                ));
-                return children.map((child, index) => ({
-                    child,
-                    events: results[index].status === "fulfilled"
-                        ? results[index].value : null
-                }));
-            }
+            onRefresh: async () =>
+                getActivity(await childrenService.getChildren())
         }, {
             priority,
             events: priorityActivity ? priorityActivity.events : [],
             familyActivity,
-            zones: zonesResult.status === "fulfilled"
-                ? zonesResult.value
-                : []
+            zones
         });
 
     } catch (error) {

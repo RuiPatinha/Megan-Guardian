@@ -14,20 +14,6 @@ export function init() {
 }
 
 async function enter(request) {
-    try {
-        await request();
-    } catch (error) {
-        console.error(error);
-        throw new Error(messageFor(error.status));
-    }
+    await request();
     window.dispatchEvent(new Event("logged-in"));
-}
-
-function messageFor(status) {
-    switch (status) {
-        case 400: return "Please check your details and try again.";
-        case 401: return "Wrong email or password.";
-        case 409: return "This email already has an account.";
-        default: return "M3GAN cannot reach the server. Please try again.";
-    }
 }

@@ -1,5 +1,9 @@
-import { clearMain, statusInfo, formatUpdatedAt, element } from "../components/helpers.js";
+import { button, clearMain, statusInfo, formatUpdatedAt, element } from "../components/helpers.js";
 import { createMap } from "../components/map.js";
+
+const EVENTS_PER_CLICK = 10;
+// The limit of the API when none is sent
+const EVENTS_PER_PAGE = 50;
 
 export default function render(child, events = [], zones = [], handlers = {}, initialJourneys = {}) {
     const main = clearMain();
@@ -138,12 +142,7 @@ export default function render(child, events = [], zones = [], handlers = {}, in
                 simulationFeedback.textContent = "";
             }, 4000);
         } catch (error) {
-            simulationFeedback.textContent =
-                error.status === 409
-                    ? "A simulation is already running."
-                    : error.status === 404
-                        ? "Child, destination or active simulation not found."
-                        : "Simulation request failed. Try again.";
+            simulationFeedback.textContent = error.message;
 
             console.error(error);
         } finally {
@@ -205,7 +204,55 @@ export default function render(child, events = [], zones = [], handlers = {}, in
 
     let activeMap = null;
     const activityEvents = [...events];
-    let timeline = createTimeline(activityEvents);
+    // Few events at first. The button shows more, and asks the server for the older ones.
+    let eventsShown = EVENTS_PER_CLICK;
+    let noOlderEvents = false;
+    let timeline = buildTimeline();
+
+    function buildTimeline() {
+        const hasMore = activityEvents.length > eventsShown ||
+            (!noOlderEvents && activityEvents.length >= EVENTS_PER_PAGE);
+
+        return createTimeline(
+            activityEvents.slice(0, eventsShown),
+            hasMore ? showMoreEvents : null
+        );
+    }
+
+    function replaceTimeline() {
+        const next = buildTimeline();
+        timeline.replaceWith(next);
+        timeline = next;
+        syncSOSLayout();
+    }
+
+    // The newest events come from every refresh, and the older ones already loaded stay
+    function mergeEvents(received) {
+        const byId = new Map([...activityEvents, ...received].map(event => [event.id, event]));
+        const merged = [...byId.values()].sort((a, b) => b.id - a.id);
+        activityEvents.splice(0, activityEvents.length, ...merged);
+    }
+
+    async function showMoreEvents(moreButton) {
+        moreButton.disabled = true;
+
+        try {
+            if (activityEvents.length < eventsShown + EVENTS_PER_CLICK && !noOlderEvents) {
+                const older = await handlers.onLoadOlder(activityEvents.at(-1).id);
+                noOlderEvents = older.length < EVENTS_PER_PAGE;
+                mergeEvents(older);
+            }
+            if (!page.isConnected) return;
+
+            eventsShown += EVENTS_PER_CLICK;
+            replaceTimeline();
+            timeline.querySelector(".location-more")?.focus();
+        } catch (error) {
+            console.error(error);
+            moreButton.disabled = false;
+            moreButton.textContent = "Unable to load. Try again";
+        }
+    }
     let sosPending = false;
     let sosRevision = 0;
     let displayedChild = child;
@@ -315,11 +362,7 @@ export default function render(child, events = [], zones = [], handlers = {}, in
                     activeMap?.updateChildStatus(updatedChild);
                 }
 
-                if (!activityEvents.some(item => item.id === event.id)) {
-                    activityEvents.unshift(event);
-                }
-
-                const nextTimeline = createTimeline(activityEvents);
+                mergeEvents([event]);
 
                 feedback.textContent = "Test alert recorded.";
 
@@ -327,9 +370,7 @@ export default function render(child, events = [], zones = [], handlers = {}, in
                     feedback.textContent = "";
                 }, 4000);
 
-                timeline.replaceWith(nextTimeline);
-                timeline = nextTimeline;
-                syncSOSLayout();
+                replaceTimeline();
 
             } catch (error) {
                 feedback.textContent = "Unable to create test alert. Try again.";
@@ -476,16 +517,11 @@ export default function render(child, events = [], zones = [], handlers = {}, in
                     refreshFailed = false;
                     refreshNotice.hidden = true;
 
-                    if (JSON.stringify(activityEvents) !==
-                        JSON.stringify(updatedEvents)) {
-                        activityEvents.splice(
-                            0, activityEvents.length, ...updatedEvents
-                        );
+                    const before = JSON.stringify(activityEvents);
+                    mergeEvents(updatedEvents);
 
-                        const nextTimeline = createTimeline(activityEvents);
-                        timeline.replaceWith(nextTimeline);
-                        timeline = nextTimeline;
-                        syncSOSLayout();
+                    if (JSON.stringify(activityEvents) !== before) {
+                        replaceTimeline();
                     }
                 }
             }
@@ -677,7 +713,7 @@ function createJourneyPanels() {
     return { current, history, update };
 }
 
-function createTimeline(events) {
+function createTimeline(events, onMore) {
     const panel = element("div", "location-timeline location-activity-events");
 
     if (!events.length) {
@@ -685,7 +721,7 @@ function createTimeline(events) {
         return panel;
     }
 
-    for (const event of events.slice(0, 10)) {
+    for (const event of events) {
         const info = eventInfo(event);
 
         const row = element(
@@ -700,6 +736,11 @@ function createTimeline(events) {
         );
 
         panel.append(row);
+    }
+
+    if (onMore) {
+        const more = button("Show more", "btn location-more", () => onMore(more));
+        panel.append(more);
     }
 
     return panel;
