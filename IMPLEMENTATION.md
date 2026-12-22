@@ -154,12 +154,21 @@ that a child is in danger.
 
 An SOS creates an alert event and changes the child's status.
 
-Currently, marking the last unread SOS event as read also
-clears the alert status. Separating notification acknowledgement
-from emergency resolution would be an improvement.
+Marking an SOS as read does not end it. The child goes back to SAFE
+only when the SOS is resolved. An SOS is never replaced by LATE.
 
-The priority of SOS alerts over journey delays also needs
-further testing.
+### Errors
+
+The services throw exceptions with a status and a message, and
+`ErrorHandler` turns them into the same JSON format. The site shows
+that message to the user. Unexpected errors are written to the log,
+and the user only sees a general message.
+
+### Login attempts
+
+`LoginLimiter` counts the attempts by email and by address, and makes
+the client wait up to 15 minutes. The counts are in memory, so they
+work with one server and are cleared by a restart.
 
 ## Frontend
 
@@ -212,10 +221,14 @@ When a safety state changes, the notification service can
 display a delay notification or an SOS dialog.
 
 Notifications are not repeatedly displayed while the state
-remains unchanged.
+remains unchanged. A new SOS during an ALERT is noticed by its time,
+and its alert replaces the one that is still open.
 
-This approach does not yet distinguish multiple SOS events
-received while a child is already in ALERT.
+### Activity history
+
+Events are loaded in pages of 50, and the child page asks for older
+ones with **Show more**. The dashboard also asks for the unread SOS and
+late arrivals, so an old one is not forgotten.
 
 ### Connection handling
 
@@ -235,8 +248,13 @@ The backend tests run the application on a temporary PostgreSQL
 database, created with Testcontainers. They cover zone crossings,
 trips and delays, SOS priority, child updates, distance
 calculations, data storage, login and privacy. The privacy test
-tries every endpoint with the account of another family. GitHub runs them on every push
-to `main`.
+tries every endpoint with the account of another family.
+
+The browser tests in `e2e` open the application in Chrome with
+Playwright. They cover the login, the session, the privacy between
+families, a second SOS and the older events.
+
+GitHub runs all of them on every push to `main`.
 
 Manual testing covered:
 
@@ -255,15 +273,12 @@ and cross-browser testing would be useful.
 
 ## Future Improvements
 
-- Separate SOS acknowledgement from emergency resolution.
-- Record delays and late arrivals in the activity history.
-- Improve notification handling for repeated SOS events.
 - Use road-based routes instead of simulated direct movement.
 - Calculate journey durations using distance and travel conditions.
 - Support schedule start and end dates, holidays, temporary
   suspensions and changes to individual occurrences.
 - Integrate real GPS location updates.
-- Add password recovery, email confirmation and a limit on login attempts.
+- Add password recovery and email confirmation.
 - Support multiple guardians and background notifications.
 - Review location privacy and map provider API key configuration.
 

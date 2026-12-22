@@ -8,8 +8,8 @@ All requests and responses use JSON. All location data is simulated. Field names
 
 | Method | Path | Description | Status |
 |---|---|---|---|
-| POST | `/auth/register` | Create an account with an empty family, and log in | 201, 400, 409 |
-| POST | `/auth/login` | Log in | 200, 400, 401 |
+| POST | `/auth/register` | Create an account with an empty family, and log in | 201, 400, 409, 429 |
+| POST | `/auth/login` | Log in | 200, 400, 401, 429 |
 | POST | `/auth/demo` | Log in to the demo family | 200 |
 | POST | `/auth/logout` | Log out | 204 |
 | GET | `/auth/me` | The logged-in guardian | 200, 401 |
@@ -30,6 +30,7 @@ Response:
 - The login is a session cookie, so the browser must send requests with `credentials: "include"`.
 - Every other endpoint gives `401` without a login, and `404` for data of another family.
 - Every request except GET must send the value of the `XSRF-TOKEN` cookie in the `X-XSRF-TOKEN` header, or it gives `403`. Any GET brings the cookie.
+- After 5 wrong passwords for the same email, login gives `429` for up to 15 minutes. There are also limits for each address and each email, and for creating accounts. The `Retry-After` header has the seconds to wait.
 
 ## Children
 
@@ -62,7 +63,8 @@ Response:
   "status": "SAFE",
   "lat": 38.7223,
   "lng": -9.1393,
-  "updatedAt": "2026-12-07T08:20:00Z"
+  "updatedAt": "2026-12-07T08:20:00Z",
+  "lastSosAt": null
 }
 ```
 
@@ -71,6 +73,7 @@ Response:
 - `location` is the name of the zone the child is in, or `"Unknown"`.
 - `lat`, `lng` and `updatedAt` are `null` until a position is received.
 - `updatedAt` is an ISO instant. The frontend formats it.
+- `lastSosAt` is the ISO instant of the last SOS, or `null`. It changes on every SOS, so a client can notice a second one.
 
 ## Zones (shared between children)
 
@@ -128,9 +131,12 @@ The zone must be assigned to the child, and the child must already have a positi
 
 | Method | Path | Description | Status |
 |---|---|---|---|
-| GET | `/events?childId=1` | List events, newest first (`childId` is optional) | 200 |
-| GET | `/children/{id}/events` | List the events of a child, newest first | 200, 404 |
+| GET | `/events?childId=1` | List events, newest first (`childId` is optional) | 200, 400 |
+| GET | `/events/attention` | Unread SOS and late arrivals of the family, even old ones (100 at most) | 200 |
+| GET | `/children/{id}/events` | List the events of a child, newest first | 200, 400, 404 |
 | PATCH | `/events/{id}` | Mark as read | 200, 400, 404 |
+
+The lists have 50 events. Use `limit` (1 to 100) to change that, and `before` to read the next page: `/children/1/events?before=7` gives the events older than event 7.
 
 PATCH request:
 
@@ -147,7 +153,7 @@ Event:
 - `type` is `ARRIVED`, `LEFT` or `ALERT` (SOS creates an `ALERT`).
 - `zone` is `null` for an SOS outside any zone.
 - `time` is `HH:mm`, as the frontend shows it.
-- `late` is `true` only for an `ARRIVED` event at the end of a late trip (not implemented yet).
+- `late` is `true` only for an `ARRIVED` event at the end of a late trip.
 
 ## Routes (one child per route)
 
@@ -222,8 +228,10 @@ An invalid request returns `400`.
 
 ## Errors
 
-For now `404` and `400` return an empty body. A global error format is planned:
+Every error has the same format, and the message can be shown to the user:
 
 ```json
-{ "status": 404, "message": "Child does not exist" }
+{ "status": 404, "message": "Child not found" }
 ```
+
+The exceptions are `401` without a login and `403` without the CSRF token, which have no body.

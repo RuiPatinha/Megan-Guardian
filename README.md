@@ -46,7 +46,7 @@ requires their attention.
 - **Languages:** Java 17, JavaScript, HTML, CSS
 - **Backend:** Spring Boot, Spring Security, Spring Data JPA, Maven, REST API
 - **Database:** PostgreSQL, Flyway, Docker
-- **Tests:** JUnit, Testcontainers, GitHub Actions
+- **Tests:** JUnit, Testcontainers, Playwright, GitHub Actions
 - **Frontend:** Vanilla JavaScript single-page application
 - **Maps:** Leaflet, OpenStreetMap
 - **Collaboration:** Git, GitHub, Discord
@@ -55,8 +55,7 @@ requires their attention.
 
 > [!IMPORTANT]
 > - Docker must be running before you start the backend or run the tests.
-> - Run the backend (port `8080`) and the frontend (port `5500`) **at the same time**.
-> - Serve the frontend from the **`front-end/web`** folder, not from the repository root.
+> - Port `8080` must be free.
 > - The maps need an internet connection.
 
 ### Requirements
@@ -64,7 +63,7 @@ requires their attention.
 - JDK 17 or newer
 - Docker (Docker Desktop on Windows and macOS)
 - Git
-- Visual Studio Code with the Live Server extension
+- Google Chrome and Node.js 22 or newer, only for the browser tests
 
 Maven is not required: the project includes the Maven Wrapper.
 
@@ -84,7 +83,7 @@ docker compose up -d
 PostgreSQL runs on port `5433`. The tables and the sample family are created
 when the backend starts for the first time.
 
-### 3. Start the backend
+### 3. Start the application
 
 ```bash
 cd back-end
@@ -93,16 +92,13 @@ cd back-end
 
 On Windows, use `.\mvnw.cmd spring-boot:run`.
 
-API: http://localhost:8080/api
+Application: http://localhost:8080
 
-### 4. Start the frontend
+The backend also serves the site. Create an account, or choose
+**Try the demo** to see the sample family.
 
-Open the `front-end/web` folder in Visual Studio Code and start
-Live Server from `index.html` on port 5500.
-
-Application: http://localhost:5500
-
-Create an account, or choose **Try the demo** to see the sample family.
+Live Server also works: open the `front-end/web` folder in Visual Studio Code
+and start it on port `5500`, with the backend running.
 
 ### Stop or reset the data
 
@@ -123,7 +119,14 @@ From the `back-end` folder:
 
 On Windows, use `.\mvnw.cmd test`.
 
-The tests use their own temporary database, so your data is not touched.
+The browser tests open the application in Chrome. From the `e2e` folder:
+
+```bash
+npm ci
+npm test
+```
+
+All the tests use a temporary database, so your data is not touched.
 GitHub also runs them on every push to `main` and on every pull request.
 
 ## Current Limitations
@@ -134,7 +137,7 @@ and the child stays at the last stored position.
 Real GPS tracking is not implemented, and an SOS is sent from the guardian's
 account, not from a child's phone.
 
-There is no password recovery, email confirmation or limit on login attempts.
+There is no password recovery or email confirmation.
 Restarting the backend ends every login, but the data is kept.
 
 The application is not intended for real-world emergency monitoring.
