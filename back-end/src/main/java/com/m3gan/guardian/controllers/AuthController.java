@@ -3,12 +3,11 @@ package com.m3gan.guardian.controllers;
 import com.m3gan.guardian.dtos.LoginDto;
 import com.m3gan.guardian.dtos.ProfileDto;
 import com.m3gan.guardian.dtos.RegisterDto;
-import com.m3gan.guardian.exceptions.DemoAccountException;
 import com.m3gan.guardian.exceptions.EmailAlreadyUsedException;
-import com.m3gan.guardian.exceptions.InvalidLoginException;
 import com.m3gan.guardian.models.Guardian;
 import com.m3gan.guardian.security.CurrentGuardian;
 import com.m3gan.guardian.security.LoggedInGuardian;
+import com.m3gan.guardian.security.LoginLimiter;
 import com.m3gan.guardian.services.GuardianService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -20,7 +19,6 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.web.context.SecurityContextRepository;
-import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -33,80 +31,63 @@ public class AuthController {
     private final GuardianService guardianService;
     private final CurrentGuardian currentGuardian;
     private final SecurityContextRepository securityContextRepository;
+    private final LoginLimiter loginLimiter;
 
     public AuthController(GuardianService guardianService, CurrentGuardian currentGuardian,
-                          SecurityContextRepository securityContextRepository) {
+                          SecurityContextRepository securityContextRepository, LoginLimiter loginLimiter) {
         this.guardianService = guardianService;
         this.currentGuardian = currentGuardian;
         this.securityContextRepository = securityContextRepository;
+        this.loginLimiter = loginLimiter;
     }
 
     @PostMapping("/register")
-    public ResponseEntity<ProfileDto> register(@Valid @RequestBody RegisterDto dto, BindingResult bindingResult,
+    public ResponseEntity<ProfileDto> register(@Valid @RequestBody RegisterDto dto,
                                                HttpServletRequest request, HttpServletResponse response) {
-        if (bindingResult.hasErrors()) {
-            return new ResponseEntity<>(HttpStatus.BAD_REQUEST);
-        }
+        loginLimiter.startRegistration(request.getRemoteAddr());
 
         try {
             Guardian guardian = guardianService.register(dto.name(), dto.email(), dto.password());
             startSession(guardian, request, response);
             return new ResponseEntity<>(toDto(guardian), HttpStatus.CREATED);
 
-        } catch (EmailAlreadyUsedException | DataIntegrityViolationException e) {
+        } catch (DataIntegrityViolationException e) {
             // The database refuses the second of two equal emails sent at the same time
-            return new ResponseEntity<>(HttpStatus.CONFLICT);
+            throw new EmailAlreadyUsedException();
         }
     }
 
     @PostMapping("/login")
-    public ResponseEntity<ProfileDto> login(@Valid @RequestBody LoginDto dto, BindingResult bindingResult,
-                                            HttpServletRequest request, HttpServletResponse response) {
-        if (bindingResult.hasErrors()) {
-            return new ResponseEntity<>(HttpStatus.BAD_REQUEST);
-        }
+    public ProfileDto login(@Valid @RequestBody LoginDto dto,
+                            HttpServletRequest request, HttpServletResponse response) {
+        loginLimiter.startLogin(dto.email(), request.getRemoteAddr());
+        Guardian guardian = guardianService.login(dto.email(), dto.password());
+        loginLimiter.loginWorked(dto.email(), request.getRemoteAddr());
 
-        try {
-            Guardian guardian = guardianService.login(dto.email(), dto.password());
-            startSession(guardian, request, response);
-            return new ResponseEntity<>(toDto(guardian), HttpStatus.OK);
-
-        } catch (InvalidLoginException e) {
-            return new ResponseEntity<>(HttpStatus.UNAUTHORIZED);
-        }
+        startSession(guardian, request, response);
+        return toDto(guardian);
     }
 
     @PostMapping("/demo")
-    public ResponseEntity<ProfileDto> demo(HttpServletRequest request, HttpServletResponse response) {
-        return guardianService.getDemo()
-                .map(guardian -> {
-                    startSession(guardian, request, response);
-                    return new ResponseEntity<>(toDto(guardian), HttpStatus.OK);
-                })
-                .orElse(new ResponseEntity<>(HttpStatus.NOT_FOUND));
+    public ProfileDto demo(HttpServletRequest request, HttpServletResponse response) {
+        Guardian guardian = guardianService.getDemo().orElseThrow();
+        startSession(guardian, request, response);
+        return toDto(guardian);
     }
 
     @GetMapping("/me")
     public ResponseEntity<ProfileDto> me() {
         return guardianService.get(currentGuardian.id())
-                .map(guardian -> new ResponseEntity<>(toDto(guardian), HttpStatus.OK))
+                .map(guardian -> ResponseEntity.ok(toDto(guardian)))
                 .orElse(new ResponseEntity<>(HttpStatus.UNAUTHORIZED));
     }
 
     @PutMapping("/me")
-    public ResponseEntity<ProfileDto> updateProfile(@Valid @RequestBody ProfileDto dto, BindingResult bindingResult) {
-        if (bindingResult.hasErrors()) {
-            return new ResponseEntity<>(HttpStatus.BAD_REQUEST);
-        }
-
+    public ProfileDto updateProfile(@Valid @RequestBody ProfileDto dto) {
         try {
-            Guardian guardian = guardianService.updateProfile(currentGuardian.id(), dto.name(), dto.email());
-            return new ResponseEntity<>(toDto(guardian), HttpStatus.OK);
-
-        } catch (DemoAccountException e) {
-            return new ResponseEntity<>(HttpStatus.FORBIDDEN);
-        } catch (EmailAlreadyUsedException | DataIntegrityViolationException e) {
-            return new ResponseEntity<>(HttpStatus.CONFLICT);
+            return toDto(guardianService.updateProfile(currentGuardian.id(), dto.name(), dto.email()));
+        } catch (DataIntegrityViolationException e) {
+            throw new EmailAlreadyUsedException();
         }
     }
 

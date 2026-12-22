@@ -12,19 +12,19 @@ public class RouteDto {
 
     private Integer id;
 
-    @NotNull
+    @NotNull(message = "Child is mandatory")
     private Integer childId;
 
-    @NotNull
+    @NotNull(message = "Departure is mandatory")
     private Integer fromZoneId;
 
-    @NotNull
+    @NotNull(message = "Destination is mandatory")
     private Integer toZoneId;
 
-    @Positive
+    @Positive(message = "Expected minutes must be greater than 0")
     private int expectedMinutes;
 
-    @PositiveOrZero
+    @PositiveOrZero(message = "Late after must be 0 or more")
     private int lateAfter;
 
     public List<ScheduleEntryDto> getSchedule() {
@@ -83,7 +83,7 @@ public class RouteDto {
         this.id = id;
     }
 
-    @NotEmpty
+    @NotEmpty(message = "Schedule is mandatory")
     @Valid
     private List<ScheduleEntryDto> schedule;
 

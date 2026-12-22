@@ -8,6 +8,7 @@ public class EventDto {
     private String zone;
     private String time;
     private boolean read;
+    private boolean late;
 
     public Integer getId() {
         return id;
@@ -47,6 +48,14 @@ public class EventDto {
 
     public void setTime(String time) {
         this.time = time;
+    }
+
+    public boolean isLate() {
+        return late;
+    }
+
+    public void setLate(boolean late) {
+        this.late = late;
     }
 
     public boolean isRead() {

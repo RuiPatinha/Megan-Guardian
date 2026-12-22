@@ -12,6 +12,6 @@ public class IndexController {
 
     @GetMapping
     public Map<String, String> showVersion() {
-        return Map.of("name", "M3GAN Guardian API", "version", "v0.1");
+        return Map.of("name", "M3GAN Guardian API", "version", "v1.1");
     }
 }

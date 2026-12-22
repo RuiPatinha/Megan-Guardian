@@ -69,7 +69,7 @@ class SosPriorityTest extends ServiceTestBase {
         assertEquals(HttpStatus.NO_CONTENT, eventController.resolveSos(MIA).getStatusCode());
 
         assertEquals(ChildStatus.SAFE, status());
-        assertTrue(eventService.listByChild(MIA).stream()
+        assertTrue(events(MIA).stream()
                 .filter(event -> event.getType() == EventType.ALERT)
                 .allMatch(event -> event.isRead()));
     }

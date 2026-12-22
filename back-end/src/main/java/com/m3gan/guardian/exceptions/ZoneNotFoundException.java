@@ -1,8 +1,10 @@
 package com.m3gan.guardian.exceptions;
 
-public class ZoneNotFoundException extends Exception {
+import org.springframework.http.HttpStatus;
+
+public class ZoneNotFoundException extends ApiException {
 
     public ZoneNotFoundException() {
-        super("Zone does not exist");
+        super(HttpStatus.NOT_FOUND, "Zone not found");
     }
 }

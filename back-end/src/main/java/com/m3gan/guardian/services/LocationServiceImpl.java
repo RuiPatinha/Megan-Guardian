@@ -51,7 +51,7 @@ public class LocationServiceImpl implements LocationService {
                 if (isInside) {
                     arrived.add(zone.getName());
                 } else {
-                    addEvent(childId, EventType.LEFT, zone.getName());
+                    addEvent(childId, EventType.LEFT, zone.getName(), false);
                     tripService.start(childId, zone.getName());
                 }
             }
@@ -62,8 +62,8 @@ public class LocationServiceImpl implements LocationService {
 
         // ARRIVED events are created after the LEFT ones, so the timeline reads in order
         for (String name : arrived) {
-            addEvent(childId, EventType.ARRIVED, name);
-            tripService.finish(childId, name);
+            boolean late = tripService.finish(childId, name);
+            addEvent(childId, EventType.ARRIVED, name, late);
         }
 
         child.setLat(lat);
@@ -77,11 +77,12 @@ public class LocationServiceImpl implements LocationService {
         return GeoUtils.distanceInMeters(lat, lng, zone.getLat(), zone.getLng()) <= zone.getRadius();
     }
 
-    private void addEvent(Integer childId, EventType type, String zone) {
+    private void addEvent(Integer childId, EventType type, String zone, boolean late) {
         Event event = new Event();
         event.setChildId(childId);
         event.setType(type);
         event.setZone(zone);
+        event.setLate(late);
         eventService.add(event);
     }
 }

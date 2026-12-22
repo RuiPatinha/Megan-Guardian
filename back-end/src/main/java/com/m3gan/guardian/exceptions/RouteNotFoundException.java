@@ -1,8 +1,10 @@
 package com.m3gan.guardian.exceptions;
 
-public class RouteNotFoundException extends Exception {
+import org.springframework.http.HttpStatus;
+
+public class RouteNotFoundException extends ApiException {
 
     public RouteNotFoundException() {
-        super("Route does not exist");
+        super(HttpStatus.NOT_FOUND, "Route not found");
     }
 }

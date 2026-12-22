@@ -1,8 +1,10 @@
 package com.m3gan.guardian.exceptions;
 
-public class ChildNotFoundException extends Exception {
+import org.springframework.http.HttpStatus;
+
+public class ChildNotFoundException extends ApiException {
 
     public ChildNotFoundException() {
-        super("Child does not exist");
+        super(HttpStatus.NOT_FOUND, "Child not found");
     }
 }

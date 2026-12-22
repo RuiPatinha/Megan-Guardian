@@ -75,7 +75,7 @@ class ZoneCrossingTest extends ServiceTestBase {
 
         locationService.move(id, 38.7139, -9.1334);
 
-        assertTrue(eventService.listByChild(id).isEmpty());
+        assertTrue(events(id).isEmpty());
         assertEquals("Home", childService.get(id).getLocation());
     }
 }

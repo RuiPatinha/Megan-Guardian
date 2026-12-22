@@ -1,4 +1,10 @@
 package com.m3gan.guardian.exceptions;
 
-public class InvalidLoginException extends Exception {
+import org.springframework.http.HttpStatus;
+
+public class InvalidLoginException extends ApiException {
+
+    public InvalidLoginException() {
+        super(HttpStatus.UNAUTHORIZED, "Wrong email or password");
+    }
 }

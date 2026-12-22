@@ -3,6 +3,7 @@ package com.m3gan.guardian.services;
 import com.m3gan.guardian.converters.ChildDtoToChild;
 import com.m3gan.guardian.converters.ChildToChildDto;
 import com.m3gan.guardian.controllers.ChildController;
+import com.m3gan.guardian.controllers.ErrorHandler;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
@@ -21,7 +22,8 @@ class ChildUpdateTest extends ServiceTestBase {
     @BeforeEach
     void setUp() {
         mockMvc = MockMvcBuilders.standaloneSetup(
-                new ChildController(childService, new ChildToChildDto(), new ChildDtoToChild(), null)).build();
+                new ChildController(childService, new ChildToChildDto(), new ChildDtoToChild(), null))
+                .setControllerAdvice(new ErrorHandler()).build();
     }
 
     @Test

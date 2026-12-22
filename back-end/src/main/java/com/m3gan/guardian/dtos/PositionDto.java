@@ -6,14 +6,14 @@ import jakarta.validation.constraints.NotNull;
 
 public class PositionDto {
 
-    @NotNull
-    @DecimalMin("-90")
-    @DecimalMax("90")
+    @NotNull(message = "Latitude is mandatory")
+    @DecimalMin(value = "-90", message = "Latitude must be at least -90")
+    @DecimalMax(value = "90", message = "Latitude must be at most 90")
     private Double lat;
 
-    @NotNull
-    @DecimalMin("-180")
-    @DecimalMax("180")
+    @NotNull(message = "Longitude is mandatory")
+    @DecimalMin(value = "-180", message = "Longitude must be at least -180")
+    @DecimalMax(value = "180", message = "Longitude must be at most 180")
     private Double lng;
 
     public Double getLng() {

@@ -1,7 +1,10 @@
 package com.m3gan.guardian.exceptions;
 
-public class InvalidRouteException extends RuntimeException {
+import org.springframework.http.HttpStatus;
+
+public class InvalidRouteException extends ApiException {
+
     public InvalidRouteException(String message) {
-        super(message);
+        super(HttpStatus.BAD_REQUEST, message);
     }
 }

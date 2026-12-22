@@ -3,17 +3,13 @@ package com.m3gan.guardian.controllers;
 import com.m3gan.guardian.converters.ChildDtoToChild;
 import com.m3gan.guardian.converters.ChildToChildDto;
 import com.m3gan.guardian.dtos.ChildDto;
-import com.m3gan.guardian.exceptions.ChildNotFoundException;
+import com.m3gan.guardian.exceptions.InvalidRequestException;
 import com.m3gan.guardian.models.Child;
 import com.m3gan.guardian.security.CurrentGuardian;
 import com.m3gan.guardian.services.ChildService;
 import jakarta.validation.Valid;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.*;
-import org.springframework.web.util.UriComponents;
 import org.springframework.web.util.UriComponentsBuilder;
 
 import java.util.List;
@@ -41,62 +37,34 @@ public class ChildController {
     }
 
     @GetMapping("/{childId}")
-    public ResponseEntity<ChildDto> show(@PathVariable("childId") Integer id) {
-        try {
-            Child child = childService.get(id);
-            return new ResponseEntity<>(childToChildDto.convert(child), HttpStatus.OK);
-
-        } catch (ChildNotFoundException e) {
-            return new ResponseEntity<>(HttpStatus.NOT_FOUND);
-        }
+    public ChildDto show(@PathVariable("childId") Integer id) {
+        return childToChildDto.convert(childService.get(id));
     }
 
     @PostMapping
     public ResponseEntity<ChildDto> add(@Valid @RequestBody ChildDto childDto,
-                                        BindingResult bindingResult,
                                         UriComponentsBuilder uriComponentsBuilder) {
-
-        if (bindingResult.hasErrors() || childDto.getId() != null) {
-            return new ResponseEntity<>(HttpStatus.BAD_REQUEST);
+        if (childDto.getId() != null) {
+            throw new InvalidRequestException("The id is chosen by the server");
         }
 
         Child child = childDtoToChild.convert(childDto);
         child.setFamilyId(currentGuardian.familyId());
         Child saved = childService.add(child);
 
-        UriComponents uriComponents = uriComponentsBuilder.path("/api/children/" + saved.getId()).build();
-        HttpHeaders headers = new HttpHeaders();
-        headers.setLocation(uriComponents.toUri());
-
-        return new ResponseEntity<>(childToChildDto.convert(saved), headers, HttpStatus.CREATED);
+        return ResponseEntity
+                .created(uriComponentsBuilder.path("/api/children/" + saved.getId()).build().toUri())
+                .body(childToChildDto.convert(saved));
     }
 
     @DeleteMapping("/{childId}")
     public ResponseEntity<Void> delete(@PathVariable("childId") Integer id) {
-        try {
-            childService.delete(id);
-            return new ResponseEntity<>(HttpStatus.NO_CONTENT);
-
-        } catch (ChildNotFoundException e) {
-            return new ResponseEntity<>(HttpStatus.NOT_FOUND);
-        }
+        childService.delete(id);
+        return ResponseEntity.noContent().build();
     }
 
     @PutMapping("/{childId}")
-    public ResponseEntity<ChildDto> update(@PathVariable("childId") Integer id,
-                                           @Valid @RequestBody ChildDto childDto,
-                                           BindingResult bindingResult) {
-
-        if (bindingResult.hasErrors()) {
-            return new ResponseEntity<>(HttpStatus.BAD_REQUEST);
-        }
-
-        try {
-            Child updated = childService.update(id, childDtoToChild.convert(childDto));
-            return new ResponseEntity<>(childToChildDto.convert(updated), HttpStatus.OK);
-
-        } catch (ChildNotFoundException e) {
-            return new ResponseEntity<>(HttpStatus.NOT_FOUND);
-        }
+    public ChildDto update(@PathVariable("childId") Integer id, @Valid @RequestBody ChildDto childDto) {
+        return childToChildDto.convert(childService.update(id, childDtoToChild.convert(childDto)));
     }
 }

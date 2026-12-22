@@ -61,7 +61,7 @@ abstract class ServiceTestBase {
         jdbc.execute("TRUNCATE children, zones RESTART IDENTITY CASCADE");
         jdbc.execute("DELETE FROM families WHERE NOT demo");
         sampleData.run(null);
-        lastSampleEventId = eventService.list(DEMO_FAMILY).stream().mapToInt(Event::getId).max().orElse(0);
+        lastSampleEventId = eventService.list(DEMO_FAMILY, Integer.MAX_VALUE, 100).stream().mapToInt(Event::getId).max().orElse(0);
     }
 
     void moveToHome() throws Exception {
@@ -117,9 +117,13 @@ abstract class ServiceTestBase {
         return childService.get(MIA).getStatus();
     }
 
+    List<Event> events(Integer childId) {
+        return eventService.listByChild(childId, Integer.MAX_VALUE, 100);
+    }
+
     // Only what happened in the test, oldest first, for example "LEFT Home"
     List<String> newEvents() {
-        return eventService.listByChild(MIA).stream()
+        return events(MIA).stream()
                 .filter(event -> event.getId() > lastSampleEventId)
                 .sorted(Comparator.comparing(Event::getId))
                 .map(event -> event.getType() + " " + event.getZone())

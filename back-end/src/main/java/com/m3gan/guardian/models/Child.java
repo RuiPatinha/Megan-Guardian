@@ -21,6 +21,7 @@ public class Child {
     private Double lat;
     private Double lng;
     private Instant updatedAt;
+    private Instant lastSosAt;
 
     // Not stored: it depends on the position and on the zones
     @Transient
@@ -99,6 +100,14 @@ public class Child {
 
     public void setLng(Double lng) {
         this.lng = lng;
+    }
+
+    public Instant getLastSosAt() {
+        return lastSosAt;
+    }
+
+    public void setLastSosAt(Instant lastSosAt) {
+        this.lastSosAt = lastSosAt;
     }
 
     public Instant getUpdatedAt() {

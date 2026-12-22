@@ -3,6 +3,7 @@ package com.m3gan.guardian.services;
 import com.m3gan.guardian.exceptions.EventNotFoundException;
 import com.m3gan.guardian.models.Event;
 import com.m3gan.guardian.repositories.EventRepository;
+import org.springframework.data.domain.Limit;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -12,6 +13,8 @@ import java.util.List;
 @Service
 public class EventServiceImpl implements EventService {
 
+    private static final int MAX_ATTENTION = 100;
+
     private final EventRepository eventRepository;
 
     public EventServiceImpl(EventRepository eventRepository) {
@@ -20,14 +23,20 @@ public class EventServiceImpl implements EventService {
 
     @Override
     @Transactional(readOnly = true)
-    public List<Event> list(Integer familyId) {
-        return eventRepository.findByFamily(familyId);
+    public List<Event> list(Integer familyId, Integer before, int limit) {
+        return eventRepository.findByFamily(familyId, before, Limit.of(limit));
     }
 
     @Override
     @Transactional(readOnly = true)
-    public List<Event> listByChild(Integer childId) {
-        return eventRepository.findByChildIdOrderByTimeDescIdDesc(childId);
+    public List<Event> listByChild(Integer childId, Integer before, int limit) {
+        return eventRepository.findByChildIdAndIdLessThanOrderByIdDesc(childId, before, Limit.of(limit));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<Event> listAttention(Integer familyId) {
+        return eventRepository.findAttention(familyId, Limit.of(MAX_ATTENTION));
     }
 
     @Override

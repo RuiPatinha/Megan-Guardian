@@ -32,8 +32,11 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/auth/register", "/api/auth/login", "/api/auth/demo").permitAll()
                         .requestMatchers("/error").permitAll()
-                        // Everything else needs a login, including any endpoint added later
-                        .anyRequest().authenticated())
+                        // Everything else in the API needs a login, including any endpoint added later
+                        .requestMatchers("/api/**").authenticated()
+                        // The files of the site are public
+                        .requestMatchers(HttpMethod.GET, "/**").permitAll()
+                        .anyRequest().denyAll())
                 .exceptionHandling(errors -> errors
                         .authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
                 .logout(logout -> logout

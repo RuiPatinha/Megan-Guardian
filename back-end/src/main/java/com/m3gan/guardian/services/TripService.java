@@ -10,7 +10,8 @@ public interface TripService {
 
     void start(Integer childId, String fromZone);
 
-    void finish(Integer childId, String toZone);
+    /** Returns true if the planned trip ended late. */
+    boolean finish(Integer childId, String toZone);
 
     Optional<Trip> getActive(Integer childId) throws ChildNotFoundException;
 

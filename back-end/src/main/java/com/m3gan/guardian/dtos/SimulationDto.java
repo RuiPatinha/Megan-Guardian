@@ -4,7 +4,7 @@ import jakarta.validation.constraints.NotNull;
 
 public class SimulationDto {
 
-    @NotNull
+    @NotNull(message = "Destination is mandatory")
     private Integer toZoneId;
 
     public Integer getToZoneId() {

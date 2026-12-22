@@ -24,6 +24,7 @@ public class EventToEventDto {
         eventDto.setZone(event.getZone());
         eventDto.setTime(TIME_FORMAT.format(event.getTime()));
         eventDto.setRead(event.isRead());
+        eventDto.setLate(event.isLate());
 
         return eventDto;
     }

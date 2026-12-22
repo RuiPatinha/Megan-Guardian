@@ -64,11 +64,11 @@ public class TripServiceImpl implements TripService {
 
     @Override
     @Transactional
-    public void finish(Integer childId, String toZone) {
+    public boolean finish(Integer childId, String toZone) {
         Trip trip = tripRepository.findActive(childId).orElse(null);
 
         if (trip == null) {
-            return;
+            return false;
         }
 
         trip.setToZone(toZone);
@@ -81,6 +81,8 @@ public class TripServiceImpl implements TripService {
         childRepository.findForUpdate(childId)
                 .filter(child -> child.getStatus() == ChildStatus.LATE)
                 .ifPresent(child -> child.setStatus(ChildStatus.SAFE));
+
+        return "late".equals(trip.getResult());
     }
 
     @Override

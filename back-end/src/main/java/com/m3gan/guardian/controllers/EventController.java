@@ -3,18 +3,15 @@ package com.m3gan.guardian.controllers;
 import com.m3gan.guardian.converters.EventToEventDto;
 import com.m3gan.guardian.dtos.EventDto;
 import com.m3gan.guardian.dtos.EventReadDto;
-import com.m3gan.guardian.exceptions.ChildNotFoundException;
-import com.m3gan.guardian.exceptions.EventNotFoundException;
-import com.m3gan.guardian.models.Event;
 import com.m3gan.guardian.security.CurrentGuardian;
 import com.m3gan.guardian.security.FamilyAccess;
-import com.m3gan.guardian.services.ChildService;
 import com.m3gan.guardian.services.EventService;
 import com.m3gan.guardian.services.SosService;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -23,82 +20,70 @@ import java.util.List;
 @RequestMapping("/api")
 public class EventController {
 
+    private static final String NEWEST = "" + Integer.MAX_VALUE;
+    private static final String LIMIT = "50";
+    private static final String LIMIT_MESSAGE = "Limit must be between 1 and 100";
+
     private final EventService eventService;
-    private final ChildService childService;
     private final SosService sosService;
     private final EventToEventDto eventToEventDto;
     private final CurrentGuardian currentGuardian;
     private final FamilyAccess familyAccess;
 
-    public EventController(EventService eventService, ChildService childService, SosService sosService,
+    public EventController(EventService eventService, SosService sosService,
                            EventToEventDto eventToEventDto, CurrentGuardian currentGuardian,
                            FamilyAccess familyAccess) {
         this.eventService = eventService;
-        this.childService = childService;
         this.sosService = sosService;
         this.eventToEventDto = eventToEventDto;
         this.currentGuardian = currentGuardian;
         this.familyAccess = familyAccess;
     }
 
+    // To read the next page, send the id of the oldest event received as "before"
     @GetMapping("/events")
-    public List<EventDto> list(@RequestParam(required = false) Integer childId) {
+    public List<EventDto> list(
+            @RequestParam(required = false) Integer childId,
+            @RequestParam(defaultValue = NEWEST) Integer before,
+            @RequestParam(defaultValue = LIMIT) @Min(value = 1, message = LIMIT_MESSAGE)
+            @Max(value = 100, message = LIMIT_MESSAGE) int limit) {
+
         if (childId == null) {
-            return eventToEventDto.convert(eventService.list(currentGuardian.familyId()));
+            return eventToEventDto.convert(eventService.list(currentGuardian.familyId(), before, limit));
         }
         return familyAccess.ownsChild(childId)
-                ? eventToEventDto.convert(eventService.listByChild(childId))
+                ? eventToEventDto.convert(eventService.listByChild(childId, before, limit))
                 : List.of();
     }
 
-    @GetMapping("/children/{childId}/events")
-    public ResponseEntity<List<EventDto>> listByChild(@PathVariable("childId") Integer id) {
-        try {
-            childService.get(id);
-            return new ResponseEntity<>(eventToEventDto.convert(eventService.listByChild(id)), HttpStatus.OK);
+    @GetMapping("/events/attention")
+    public List<EventDto> listAttention() {
+        return eventToEventDto.convert(eventService.listAttention(currentGuardian.familyId()));
+    }
 
-        } catch (ChildNotFoundException e) {
-            return new ResponseEntity<>(HttpStatus.NOT_FOUND);
-        }
+    @GetMapping("/children/{childId}/events")
+    public List<EventDto> listByChild(
+            @PathVariable("childId") Integer id,
+            @RequestParam(defaultValue = NEWEST) Integer before,
+            @RequestParam(defaultValue = LIMIT) @Min(value = 1, message = LIMIT_MESSAGE)
+            @Max(value = 100, message = LIMIT_MESSAGE) int limit) {
+
+        return eventToEventDto.convert(eventService.listByChild(id, before, limit));
     }
 
     @PatchMapping("/events/{eventId}")
-    public ResponseEntity<EventDto> markRead(@PathVariable("eventId") Integer id,
-                                             @Valid @RequestBody EventReadDto eventReadDto,
-                                             BindingResult bindingResult) {
-
-        if (bindingResult.hasErrors()) {
-            return new ResponseEntity<>(HttpStatus.BAD_REQUEST);
-        }
-
-        try {
-            Event updated = eventService.markRead(id, eventReadDto.getRead());
-            return new ResponseEntity<>(eventToEventDto.convert(updated), HttpStatus.OK);
-
-        } catch (EventNotFoundException e) {
-            return new ResponseEntity<>(HttpStatus.NOT_FOUND);
-        }
+    public EventDto markRead(@PathVariable("eventId") Integer id, @Valid @RequestBody EventReadDto eventReadDto) {
+        return eventToEventDto.convert(eventService.markRead(id, eventReadDto.getRead()));
     }
 
     @PostMapping("/children/{childId}/sos")
     public ResponseEntity<EventDto> sos(@PathVariable("childId") Integer id) {
-        try {
-            Event saved = sosService.report(id);
-            return new ResponseEntity<>(eventToEventDto.convert(saved), HttpStatus.CREATED);
-
-        } catch (ChildNotFoundException e) {
-            return new ResponseEntity<>(HttpStatus.NOT_FOUND);
-        }
+        return new ResponseEntity<>(eventToEventDto.convert(sosService.report(id)), HttpStatus.CREATED);
     }
 
     @DeleteMapping("/children/{childId}/sos")
     public ResponseEntity<Void> resolveSos(@PathVariable("childId") Integer id) {
-        try {
-            sosService.resolve(id);
-            return new ResponseEntity<>(HttpStatus.NO_CONTENT);
-
-        } catch (ChildNotFoundException e) {
-            return new ResponseEntity<>(HttpStatus.NOT_FOUND);
-        }
+        sosService.resolve(id);
+        return ResponseEntity.noContent().build();
     }
 }

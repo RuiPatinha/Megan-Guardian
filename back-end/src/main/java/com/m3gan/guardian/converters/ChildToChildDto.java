@@ -19,8 +19,7 @@ public class ChildToChildDto {
         childDto.setLat(child.getLat());
         childDto.setLng(child.getLng());
         childDto.setUpdatedAt(child.getUpdatedAt());
-
-        // placeholders: the real values need zones and geofencing
+        childDto.setLastSosAt(child.getLastSosAt());
         childDto.setLocation(child.getLocation());
         childDto.setStatus(child.getStatus().name());
 

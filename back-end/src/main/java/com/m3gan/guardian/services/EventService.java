@@ -7,11 +7,14 @@ import java.util.List;
 
 public interface EventService {
 
-    /** All events of a family, newest first. */
-    List<Event> list(Integer familyId);
+    /** Events of a family with an id lower than "before", newest first. */
+    List<Event> list(Integer familyId, Integer before, int limit);
 
-    /** Events of one child, newest first. */
-    List<Event> listByChild(Integer childId);
+    /** Events of one child with an id lower than "before", newest first. */
+    List<Event> listByChild(Integer childId, Integer before, int limit);
+
+    /** Unread SOS and late arrivals of a family, newest first. They count even when they are old. */
+    List<Event> listAttention(Integer familyId);
 
     Event get(Integer id) throws EventNotFoundException;
 

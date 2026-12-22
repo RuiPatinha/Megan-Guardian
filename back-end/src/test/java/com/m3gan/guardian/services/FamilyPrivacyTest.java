@@ -73,7 +73,10 @@ class FamilyPrivacyTest extends ServiceTestBase {
         for (Endpoint endpoint : withId) {
             MockHttpServletResponse response = call(endpoint, stranger, bodyFor(endpoint));
             assertEquals(404, response.getStatus(), endpoint.toString());
-            assertEquals("", response.getContentAsString(), endpoint.toString());
+            // Exactly the same answer as for something that does not exist
+            Endpoint missing = new Endpoint(endpoint.method(), endpoint.path().replaceAll("\\{\\w+}", "999999"));
+            assertEquals(call(missing, stranger, bodyFor(endpoint)).getContentAsString(),
+                    response.getContentAsString(), endpoint.toString());
         }
 
         assertEquals(before, everythingStored());
@@ -91,7 +94,10 @@ class FamilyPrivacyTest extends ServiceTestBase {
 
     @Test
     void theListsOfAnotherFamilyAreEmpty() throws Exception {
-        for (String path : List.of("/api/children", "/api/zones", "/api/routes", "/api/events", "/api/events?childId=2")) {
+        eventController.sos(MIA);
+
+        for (String path : List.of("/api/children", "/api/zones", "/api/routes", "/api/events", "/api/events?childId=2",
+                "/api/events/attention")) {
             assertEquals("[]", call(new Endpoint("GET", path), stranger, "").getContentAsString(), path);
             assertNotEquals("[]", call(new Endpoint("GET", path), owner, "").getContentAsString(), path);
         }

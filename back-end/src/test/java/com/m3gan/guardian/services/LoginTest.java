@@ -4,6 +4,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
+import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpSession;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
@@ -14,6 +15,7 @@ import org.springframework.web.context.WebApplicationContext;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
@@ -30,10 +32,15 @@ class LoginTest extends ServiceTestBase {
 
     @Autowired WebApplicationContext application;
 
+    private static int lastAddress;
+
     private MockMvc mockMvc;
+    private String address;
 
     @BeforeEach
     void setUp() {
+        // A new address for every test, so the attempts of one do not count in the next
+        address = "10.0.0." + ++lastAddress;
         mockMvc = MockMvcBuilders.webAppContextSetup(application).apply(springSecurity()).build();
     }
 
@@ -83,6 +90,27 @@ class LoginTest extends ServiceTestBase {
         send(post("/api/auth/login"), "{\"email\": \"nobody@example.com\", \"password\": \"test-password\"}", 401);
         // The demo account has no password, so nobody can guess it
         send(post("/api/auth/login"), "{\"email\": \"demo@example.com\", \"password\": \"null\"}", 401);
+    }
+
+    @Test
+    void tooManyWrongPasswordsHaveToWait() throws Exception {
+        send(post("/api/auth/register"), ANA, 201);
+        String wrong = "{\"email\": \"ana@example.com\", \"password\": \"wrong-password\"}";
+        String right = wrong.replace("wrong-password", "test-password");
+
+        for (int i = 0; i < 5; i++) {
+            send(post("/api/auth/login"), wrong, 401);
+        }
+
+        // Even the right password waits, or the answer would tell that it is right
+        MvcResult blocked = send(post("/api/auth/login"), right, 429);
+        assertEquals("{\"status\":429,\"message\":\"Too many attempts. Try again in 15 minutes\"}",
+                blocked.getResponse().getContentAsString());
+        assertNotNull(blocked.getResponse().getHeader("Retry-After"));
+
+        // The owner can still log in from another place
+        address = "10.0.1.1";
+        send(post("/api/auth/login"), right, 200);
     }
 
     @Test
@@ -142,10 +170,15 @@ class LoginTest extends ServiceTestBase {
     }
 
     private MvcResult send(MockHttpServletRequestBuilder request, String json, int expectedStatus) throws Exception {
-        MvcResult result = mockMvc.perform(request.with(csrf())
+        MvcResult result = mockMvc.perform(request.with(csrf()).with(this::fromAddress)
                 .contentType(MediaType.APPLICATION_JSON).content(json)).andReturn();
         assertEquals(expectedStatus, result.getResponse().getStatus());
         return result;
+    }
+
+    private MockHttpServletRequest fromAddress(MockHttpServletRequest request) {
+        request.setRemoteAddr(address);
+        return request;
     }
 
     private MockHttpSession session(MvcResult result) {

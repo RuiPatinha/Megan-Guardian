@@ -3,18 +3,13 @@ package com.m3gan.guardian.controllers;
 import com.m3gan.guardian.converters.ZoneDtoToZone;
 import com.m3gan.guardian.converters.ZoneToZoneDto;
 import com.m3gan.guardian.dtos.ZoneDto;
-import com.m3gan.guardian.exceptions.ChildNotFoundException;
-import com.m3gan.guardian.exceptions.ZoneNotFoundException;
+import com.m3gan.guardian.exceptions.InvalidRequestException;
 import com.m3gan.guardian.models.Zone;
 import com.m3gan.guardian.security.CurrentGuardian;
 import com.m3gan.guardian.services.ZoneService;
 import jakarta.validation.Valid;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.*;
-import org.springframework.web.util.UriComponents;
 import org.springframework.web.util.UriComponentsBuilder;
 
 import java.util.List;
@@ -43,84 +38,46 @@ public class ZoneController {
     }
 
     @GetMapping("/api/children/{childId}/zones")
-    public ResponseEntity<List<ZoneDto>> listByChild(@PathVariable("childId") Integer id) {
-        try {
-            List<Zone> zones = zoneService.listByChild(id);
-            return new ResponseEntity<>(zoneToZoneDto.convert(zones), HttpStatus.OK);
-
-        } catch (ChildNotFoundException e) {
-            return new ResponseEntity<>(HttpStatus.NOT_FOUND);
-        }
+    public List<ZoneDto> listByChild(@PathVariable("childId") Integer id) {
+        return zoneToZoneDto.convert(zoneService.listByChild(id));
     }
 
     @PostMapping("/api/zones")
     public ResponseEntity<ZoneDto> add(@Valid @RequestBody ZoneDto zoneDto,
-                                       BindingResult bindingResult,
                                        UriComponentsBuilder uriComponentsBuilder) {
-
-        if (bindingResult.hasErrors() || zoneDto.getId() != null) {
-            return new ResponseEntity<>(HttpStatus.BAD_REQUEST);
+        if (zoneDto.getId() != null) {
+            throw new InvalidRequestException("The id is chosen by the server");
         }
 
         Zone zone = zoneDtoToZone.convert(zoneDto);
         zone.setFamilyId(currentGuardian.familyId());
         Zone saved = zoneService.add(zone);
 
-        UriComponents uriComponents = uriComponentsBuilder.path("/api/zones/" + saved.getId()).build();
-        HttpHeaders headers = new HttpHeaders();
-        headers.setLocation(uriComponents.toUri());
-
-        return new ResponseEntity<>(zoneToZoneDto.convert(saved), headers, HttpStatus.CREATED);
+        return ResponseEntity
+                .created(uriComponentsBuilder.path("/api/zones/" + saved.getId()).build().toUri())
+                .body(zoneToZoneDto.convert(saved));
     }
 
     @PutMapping("/api/zones/{zoneId}")
-    public ResponseEntity<ZoneDto> update(@PathVariable Integer zoneId,
-                                          @Valid @RequestBody ZoneDto zoneDto,
-                                          BindingResult bindingResult) {
-
-        if (bindingResult.hasErrors()) {
-            return new ResponseEntity<>(HttpStatus.BAD_REQUEST);
-        }
-
-        try {
-            Zone updated = zoneService.update(zoneId, zoneDtoToZone.convert(zoneDto));
-            return new ResponseEntity<>(zoneToZoneDto.convert(updated), HttpStatus.OK);
-
-        } catch (ZoneNotFoundException e) {
-            return new ResponseEntity<>(HttpStatus.NOT_FOUND);
-        }
+    public ZoneDto update(@PathVariable Integer zoneId, @Valid @RequestBody ZoneDto zoneDto) {
+        return zoneToZoneDto.convert(zoneService.update(zoneId, zoneDtoToZone.convert(zoneDto)));
     }
 
     @DeleteMapping("/api/zones/{zoneId}")
     public ResponseEntity<Void> delete(@PathVariable Integer zoneId) {
-        try {
-            zoneService.delete(zoneId);
-            return new ResponseEntity<>(HttpStatus.NO_CONTENT);
-
-        } catch (ZoneNotFoundException e) {
-            return new ResponseEntity<>(HttpStatus.NOT_FOUND);
-        }
+        zoneService.delete(zoneId);
+        return ResponseEntity.noContent().build();
     }
 
     @PutMapping("/api/zones/{zoneId}/children/{childId}")
     public ResponseEntity<Void> assignChild(@PathVariable Integer zoneId, @PathVariable Integer childId) {
-        try {
-            zoneService.assignChild(zoneId, childId);
-            return new ResponseEntity<>(HttpStatus.NO_CONTENT);
-
-        } catch (ZoneNotFoundException | ChildNotFoundException e) {
-            return new ResponseEntity<>(HttpStatus.NOT_FOUND);
-        }
+        zoneService.assignChild(zoneId, childId);
+        return ResponseEntity.noContent().build();
     }
 
     @DeleteMapping("/api/zones/{zoneId}/children/{childId}")
     public ResponseEntity<Void> removeChild(@PathVariable Integer zoneId, @PathVariable Integer childId) {
-        try {
-            zoneService.removeChild(zoneId, childId);
-            return new ResponseEntity<>(HttpStatus.NO_CONTENT);
-
-        } catch (ZoneNotFoundException | ChildNotFoundException e) {
-            return new ResponseEntity<>(HttpStatus.NOT_FOUND);
-        }
+        zoneService.removeChild(zoneId, childId);
+        return ResponseEntity.noContent().build();
     }
 }

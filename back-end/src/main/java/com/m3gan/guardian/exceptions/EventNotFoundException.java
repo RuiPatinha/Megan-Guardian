@@ -1,8 +1,10 @@
 package com.m3gan.guardian.exceptions;
 
-public class EventNotFoundException extends Exception {
+import org.springframework.http.HttpStatus;
+
+public class EventNotFoundException extends ApiException {
 
     public EventNotFoundException() {
-        super("Event does not exist");
+        super(HttpStatus.NOT_FOUND, "Event not found");
     }
 }

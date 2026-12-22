@@ -1,8 +1,10 @@
 package com.m3gan.guardian.exceptions;
 
-public class InvalidSimulationException extends Exception {
+import org.springframework.http.HttpStatus;
+
+public class InvalidSimulationException extends ApiException {
 
     public InvalidSimulationException(String message) {
-        super(message);
+        super(HttpStatus.BAD_REQUEST, message);
     }
 }

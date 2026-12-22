@@ -27,6 +27,7 @@ public class ChildDto {
     private Double lat;
     private Double lng;
     private Instant updatedAt;
+    private Instant lastSosAt;
 
     public Integer getId() {
         return id;
@@ -90,6 +91,14 @@ public class ChildDto {
 
     public void setLng(Double lng) {
         this.lng = lng;
+    }
+
+    public Instant getLastSosAt() {
+        return lastSosAt;
+    }
+
+    public void setLastSosAt(Instant lastSosAt) {
+        this.lastSosAt = lastSosAt;
     }
 
     public Instant getUpdatedAt() {

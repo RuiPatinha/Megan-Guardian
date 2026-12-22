@@ -25,6 +25,9 @@ public class Event {
     @Column(name = "is_read")
     private boolean read;
 
+    // Only for an ARRIVED at the end of a late trip
+    private boolean late;
+
     public Integer getId() {
         return id;
     }
@@ -63,6 +66,14 @@ public class Event {
 
     public void setTime(Instant time) {
         this.time = time;
+    }
+
+    public boolean isLate() {
+        return late;
+    }
+
+    public void setLate(boolean late) {
+        this.late = late;
     }
 
     public boolean isRead() {

@@ -1,8 +1,10 @@
 package com.m3gan.guardian.exceptions;
 
-public class SimulationAlreadyRunningException extends Exception {
+import org.springframework.http.HttpStatus;
+
+public class SimulationAlreadyRunningException extends ApiException {
 
     public SimulationAlreadyRunningException() {
-        super("A simulation is already running for this child");
+        super(HttpStatus.CONFLICT, "A simulation is already running for this child");
     }
 }

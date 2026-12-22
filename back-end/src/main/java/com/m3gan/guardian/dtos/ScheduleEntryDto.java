@@ -24,10 +24,10 @@ public class ScheduleEntryDto {
         this.time = time;
     }
 
-    @NotEmpty
-    private List<@Pattern(regexp = "MON|TUE|WED|THU|FRI|SAT|SUN") String> days;
+    @NotEmpty(message = "Choose at least one day")
+    private List<@Pattern(regexp = "MON|TUE|WED|THU|FRI|SAT|SUN", message = "Days must be from MON to SUN") String> days;
 
-    @NotNull
-    @Pattern(regexp = "([01]\\d|2[0-3]):[0-5]\\d")
+    @NotNull(message = "Time is mandatory")
+    @Pattern(regexp = "([01]\\d|2[0-3]):[0-5]\\d", message = "Time must be HH:mm")
     private String time;
 }

@@ -32,7 +32,9 @@ public class SosServiceImpl implements SosService {
         Event event = new Event();
         event.setChildId(childId);
         event.setType(EventType.ALERT);
-        return eventService.add(event);
+        Event saved = eventService.add(event);
+        child.setLastSosAt(saved.getTime());
+        return saved;
     }
 
     @Override
