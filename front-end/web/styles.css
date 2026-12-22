@@ -5078,6 +5078,10 @@ a.brand:focus-visible,
     display: none;
 }
 
+#main-navigation .logout {
+    white-space: nowrap;
+}
+
 .auth-page {
     display: grid;
     place-items: center;
