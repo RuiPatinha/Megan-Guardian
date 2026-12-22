@@ -21,6 +21,8 @@ requires their attention.
 
 ## Features
 
+- Accounts with login. Each family only sees its own data.
+- Demo family, to try the application without an account.
 - Family dashboard.
 - Children management and custom avatars.
 - Interactive maps and safe zones.
@@ -42,7 +44,7 @@ requires their attention.
 ## Languages and Technologies
 
 - **Languages:** Java 17, JavaScript, HTML, CSS
-- **Backend:** Spring Boot, Spring Data JPA, Maven, REST API
+- **Backend:** Spring Boot, Spring Security, Spring Data JPA, Maven, REST API
 - **Database:** PostgreSQL, Flyway, Docker
 - **Tests:** JUnit, Testcontainers, GitHub Actions
 - **Frontend:** Vanilla JavaScript single-page application
@@ -100,6 +102,8 @@ Live Server from `index.html` on port 5500.
 
 Application: http://localhost:5500
 
+Create an account, or choose **Try the demo** to see the sample family.
+
 ### Stop or reset the data
 
 From the project folder:
@@ -127,7 +131,11 @@ GitHub also runs them on every push to `main` and on every pull request.
 Location data is simulated. A simulated walk stops if the backend restarts,
 and the child stays at the last stored position.
 
-Real GPS tracking and authentication are not implemented.
+Real GPS tracking is not implemented, and an SOS is sent from the guardian's
+account, not from a child's phone.
+
+There is no password recovery, email confirmation or limit on login attempts.
+Restarting the backend ends every login, but the data is kept.
 
 The application is not intended for real-world emergency monitoring.
 

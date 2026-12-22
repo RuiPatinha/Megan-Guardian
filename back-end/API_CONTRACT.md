@@ -4,11 +4,38 @@ Base URL: `http://localhost:8080/api`
 
 All requests and responses use JSON. All location data is simulated. Field names match the frontend (`lat`, `lng`, `radius`, `status`).
 
+## Accounts
+
+| Method | Path | Description | Status |
+|---|---|---|---|
+| POST | `/auth/register` | Create an account with an empty family, and log in | 201, 400, 409 |
+| POST | `/auth/login` | Log in | 200, 400, 401 |
+| POST | `/auth/demo` | Log in to the demo family | 200 |
+| POST | `/auth/logout` | Log out | 204 |
+| GET | `/auth/me` | The logged-in guardian | 200, 401 |
+| PUT | `/auth/me` | Change the name and email (403 for the demo account) | 200, 400, 403, 409 |
+
+Register (request). The password needs at least 8 characters, and login only uses `email` and `password`:
+
+```json
+{ "name": "Ana Silva", "email": "ana@example.com", "password": "..." }
+```
+
+Response:
+
+```json
+{ "name": "Ana Silva", "email": "ana@example.com", "demo": false }
+```
+
+- The login is a session cookie, so the browser must send requests with `credentials: "include"`.
+- Every other endpoint gives `401` without a login, and `404` for data of another family.
+- Every request except GET must send the value of the `XSRF-TOKEN` cookie in the `X-XSRF-TOKEN` header, or it gives `403`. Any GET brings the cookie.
+
 ## Children
 
 | Method | Path | Description | Status |
 |---|---|---|---|
-| GET | `/children` | List children | 200 |
+| GET | `/children` | List the children of the family | 200 |
 | GET | `/children/{id}` | Get one child | 200, 404 |
 | POST | `/children` | Create a child (`Location` header points to the new child) | 201, 400 |
 | PUT | `/children/{id}` | Update a child | 200, 400, 404 |
@@ -49,7 +76,7 @@ Response:
 
 | Method | Path | Description | Status |
 |---|---|---|---|
-| GET | `/zones` | List all zones | 200 |
+| GET | `/zones` | List the zones of the family | 200 |
 | GET | `/children/{id}/zones` | List the zones of a child | 200, 404 |
 | POST | `/zones` | Create a zone | 201, 400 |
 | PUT | `/zones/{zoneId}` | Update a zone (does not change `childIds`) | 200, 400, 404 |

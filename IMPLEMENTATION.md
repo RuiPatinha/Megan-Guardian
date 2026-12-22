@@ -44,6 +44,23 @@ other and no change is lost.
 The connection is configured with `DB_URL`, `DB_USER` and
 `DB_PASSWORD`. The default values match `docker-compose.yml`.
 
+### Accounts and privacy
+
+Each account belongs to a family, and children and zones belong to
+that family. Passwords are stored as BCrypt hashes. The login is kept
+in a session, with a cookie that JavaScript cannot read. Changes also
+need a CSRF token, so other sites cannot send requests in the name of
+a logged-in guardian.
+
+Every endpoint needs a login, except the ones used to log in.
+`FamilyAccessInterceptor` checks every id in the path before the
+controller runs. Data from another family gives `404`, the same as
+data that does not exist. Ids in the request body are checked by the
+controllers and services.
+
+The demo family is created by the database and has no password. It is
+shared by everyone who chooses **Try the demo**.
+
 ### Children and safe zones
 
 Each child has a name, age, avatar, safety status and last known
@@ -209,17 +226,16 @@ When the connection returns, updates resume automatically.
 
 ### Profile
 
-The guardian profile is managed locally in the frontend.
-Changes remain available during the current session.
-
-There is no authentication or backend profile management.
+The guardian can change the name and the email used to log in.
+The profile of the demo account cannot be changed.
 
 ## Testing
 
 The backend tests run the application on a temporary PostgreSQL
 database, created with Testcontainers. They cover zone crossings,
 trips and delays, SOS priority, child updates, distance
-calculations and data storage. GitHub runs them on every push
+calculations, data storage, login and privacy. The privacy test
+tries every endpoint with the account of another family. GitHub runs them on every push
 to `main`.
 
 Manual testing covered:
@@ -247,7 +263,7 @@ and cross-browser testing would be useful.
 - Support schedule start and end dates, holidays, temporary
   suspensions and changes to individual occurrences.
 - Integrate real GPS location updates.
-- Add authentication.
+- Add password recovery, email confirmation and a limit on login attempts.
 - Support multiple guardians and background notifications.
 - Review location privacy and map provider API key configuration.
 
