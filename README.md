@@ -131,7 +131,11 @@ GitHub also runs them on every push to `main` and on every pull request.
 
 ## Put It Online
 
-The `Dockerfile` builds one image with the API and the site. It needs a
+**There is no live version for now.** The application is ready to go online,
+but it needs a hosting service, which is not set up. To try it, follow
+[Getting Started](#getting-started) and run it on your computer.
+
+For anyone who wants to host it, the `Dockerfile` builds one image with the API and the site. It needs a
 PostgreSQL database and these variables:
 
 | Variable | Value |
